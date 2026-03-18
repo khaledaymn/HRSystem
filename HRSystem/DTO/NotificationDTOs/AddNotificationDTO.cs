@@ -1,4 +1,6 @@
-﻿namespace HRSystem.DTO.NotificationDTOs
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace HRSystem.DTO.NotificationDTOs
 {
     public class AddNotificationDTO
     {
@@ -10,4 +12,6 @@
         public string Message { get; set; }
         public int ShiftId { get; set; }
     }
+
+   
 }

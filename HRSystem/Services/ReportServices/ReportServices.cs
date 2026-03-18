@@ -5,6 +5,7 @@ using HRSystem.DTO.ReportDTOs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace HRSystem.Services.ReportServices
 {
@@ -209,10 +210,10 @@ namespace HRSystem.Services.ReportServices
                                    group al by new { al.EmployeeId, al.Time.Date } into g
                                    select new
                                    {
-                                       EmployeeId = g.Key.EmployeeId,
-                                       Date = g.Key.Date,
-                                       TimeOfAttend = g.Where(x => x.Type == "Attendance").Select(x => x.Time).FirstOrDefault(),
-                                       TimeOfLeave = g.Where(x => x.Type == "Leave").Select(x => x.Time).FirstOrDefault()
+                                       g.Key.EmployeeId,
+                                       g.Key.Date,
+                                       TimeOfAttend = g.Where(x => x.Type == "Attendance").Select(x => new { x.Time, x.ShiftId}),
+                                       TimeOfLeave = g.Where(x => x.Type == "Leave").Select(x => new { x.Time, x.ShiftId })
                                    };
 
                 // Apply pagination
@@ -231,47 +232,56 @@ namespace HRSystem.Services.ReportServices
 
                 foreach (var record in records)
                 {
-                    // Fetch employee details using Lazy Loading
-                    var employee = await _context.Users
-                        .FirstOrDefaultAsync(u => u.Id == record.EmployeeId);
-
-                    if (employee == null)
+                    foreach (var time in record.TimeOfAttend)
                     {
-                        _logger.LogWarning("GetAttendanceAndLeaveReport: Employee with ID {EmployeeId} not found for Date {Date}.", record.EmployeeId, record.Date);
-                        continue; // Skip if employee not found
+
+                        // Fetch employee details using Lazy Loading
+                        var employee = await _context.Users
+                            .FirstOrDefaultAsync(u => u.Id == record.EmployeeId);
+                        if (employee == null)
+                        {
+                            _logger.LogWarning("GetAttendanceAndLeaveReport: Employee with ID {EmployeeId} not found for Date {Date}.", record.EmployeeId, record.Date);
+                            continue; // Skip if employee not found
+                        }
+
+                        var shiftId = time.ShiftId;
+
+                        // Access Branch through Lazy Loading
+                        var branchName = employee.Branch?.Name ?? "Unknown";
+
+                        // Fetch overtime and late hours
+                        var overtimeHours = await _context.EmployeeExtraAndLateHours
+                            .Where(o => o.EmployeeId == record.EmployeeId && o.Date == record.Date && o.Type == "OverTime")
+                            .Select(o => o.Hours)
+                            .FirstOrDefaultAsync();
+
+                        var lateHours = await _context.EmployeeExtraAndLateHours
+                            .Where(o => o.EmployeeId == record.EmployeeId && o.Date == record.Date && o.Type == "Late")
+                            .Select(o => o.Hours)
+                            .FirstOrDefaultAsync();
+
+                        report.Add(new AttendanceLeaveReportDTO
+                        {
+                            EmployeeName = employee.Name,
+                            Email = employee.Email,
+                            Date = record.Date,
+                            TimeOfAttend = record.TimeOfAttend
+                            .Where(x => x.ShiftId == shiftId)
+                            .Select(x => x.Time.ToString("HH:mm tt")).FirstOrDefault() ?? "لم يتم التسجيل",
+                            TimeOfLeave = record.TimeOfLeave
+                            .Where(x => x.ShiftId == shiftId)
+                            .Select(x => x.Time.ToString("HH:mm tt")).FirstOrDefault() ?? "لم يتم التسجيل",
+                            BranchName = branchName,
+                            NumberOfOverTime = overtimeHours,
+                            NumberOfLateHour = lateHours 
+                        });
                     }
-
-                    // Access Branch through Lazy Loading
-                    var branchName = employee.Branch?.Name ?? "Unknown";
-
-                    // Fetch overtime and late hours
-                    var overtimeHours = await _context.EmployeeExtraAndLateHours
-                        .Where(o => o.EmployeeId == record.EmployeeId && o.Date == record.Date && o.Type == "OverTime")
-                        .Select(o => o.Hours)
-                        .FirstOrDefaultAsync();
-
-                    var lateHours = await _context.EmployeeExtraAndLateHours
-                        .Where(o => o.EmployeeId == record.EmployeeId && o.Date == record.Date && o.Type == "Late")
-                        .Select(o => o.Hours)
-                        .FirstOrDefaultAsync();
-
-                    report.Add(new AttendanceLeaveReportDTO
-                    {
-                        EmployeeName = employee.Name,
-                        Email = employee.Email,
-                        Date = record.Date,
-                        TimeOfAttend = record.TimeOfAttend != default ? record.TimeOfAttend.ToString("hh:mm tt") : null,
-                        TimeOfLeave = record.TimeOfLeave != default ? record.TimeOfLeave.ToString("hh:mm tt") : null,
-                        BranchName = branchName,
-                        NumberOfOverTime = overtimeHours, // double
-                        NumberOfLateHour = lateHours // double
-                    });
                 }
 
                 _logger.LogInformation("GetAttendanceAndLeaveReport: Successfully retrieved {RecordCount} records for ReportType: {ReportType}, EmployeeId: {EmployeeId}, DateRange: {StartDate} to {EndDate}",
                     report.Count, dto.ReportType, dto.EmployeeId ?? "All", startDate, endDate);
 
-                return report;
+                return report.Distinct(new AttendanceLeaveReportDTOComparer()).ToList();
             }
             catch (Exception ex)
             {

@@ -220,7 +220,7 @@ namespace HR_System_API.Controllers
             {
                 var result = await _unitOfWork.AttendanceAndLeaveServices.AddLeaveByAdmin(leaveDto);
                 logger.LogInformation("Successfully recorded leave for EmployeeId: {EmployeeId}", leaveDto.EmployeeId);
-                return Ok("Leave recorded successfully.");
+                return Ok("Leave recorded successfull");
             }
             catch (ArgumentNullException ex)
             {
