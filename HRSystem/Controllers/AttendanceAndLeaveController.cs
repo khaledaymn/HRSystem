@@ -1,9 +1,15 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using HRSystem.Helper;
-using HRSystem.UnitOfWork;
+﻿using HRSystem.DTO.AttendanceAndLeaveDTOs;
 using HRSystem.DTO.AttendanceDTOs;
-using HRSystem.DTO.AttendanceAndLeaveDTOs;
+using HRSystem.Helper;
+using HRSystem.Swagger.AttendanceAndLeaveExamples.Requests;
+using HRSystem.Swagger.AttendanceAndLeaveExamples.Requests.HRSystem.SwaggerExamples.Attendance;
+using HRSystem.Swagger.AttendanceAndLeaveExamples.Responses.Error;
+using HRSystem.Swagger.AttendanceAndLeaveExamples.Responses.Success;
+using HRSystem.UnitOfWork;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 
 namespace HR_System_API.Controllers
 {
@@ -23,101 +29,36 @@ namespace HR_System_API.Controllers
 
         #region Take Attendance
 
-        /// <summary>
-        /// Records attendance for an employee.
-        /// This endpoint allows a user to submit attendance details, including time and location, for an employee.
-        /// </summary>
-        /// <remarks>
-        /// This endpoint requires user privileges and expects a valid JSON payload conforming to the <see cref="AttendanceDto"/> structure.
-        /// It performs validation on the input data and returns a success message with the employee ID if the attendance is recorded successfully, or an error if the operation fails.
-        /// </remarks>
-        /// <param name="attendanceDto">
-        /// The attendance data to record, provided in the request body as an <see cref="AttendanceDto"/> object.
-        /// <para><strong>Example Request:</strong></para>
-        /// <code>
-        /// POST /Attendance/TakeAttendance
-        /// {
-        ///     "timeOfAttend": "2025-03-24T08:30:00Z",
-        ///     "latitude": 40.7128,
-        ///     "longitude": -74.0060,
-        ///     "employeeId": "123e4567-e89b-12d3-a456-426614174000",
-        ///     "branch": "Main branch"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the result of the attendance recording process.
-        /// On success, it returns HTTP 201 (Created) with the employee ID and a success message.
-        /// On failure, it returns appropriate error codes with descriptive messages.
-        /// </returns>
-        /// <response code="201">
-        /// Successfully recorded the attendance. Returns the employee ID and a confirmation message.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "employeeId": "123e4567-e89b-12d3-a456-426614174000",
-        ///     "message": "Attendance added successfully."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad Request. Returned when the input data is invalid or fails validation.
-        /// Example Response (Validation Error):
-        /// <code>
-        /// {
-        ///     "timeOfAttend": ["Time of attendance is required."],
-        ///     "latitude": ["Latitude must be between -90 and 90."]
-        /// }
-        /// </code>
-        /// Example Response (Business Logic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Employee ID does not exist."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Authentication required. Please provide a valid token."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller lacks user privileges.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Access denied. User role required."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="500">
-        /// Server Error. Returned when an unexpected error occurs during attendance recording.
-        /// Example Response (Generic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An internal server error occurred."
-        /// }
-        /// </code>
-        /// Example Response (Detailed Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Error adding attendance. Please try again later.",
-        ///     "error": "Database timeout occurred",
-        ///     "timestamp": "2025-03-24T08:35:00Z"
-        /// }
-        /// </code>
-        /// </response>
-        /// <exception cref="Exception">Thrown when an unexpected error occurs (e.g., database failure). Caught and returned as a 500 response with error details.</exception>
         [HttpPost]
         [Route("~/Attendance/TakeAttendance")]
         [Authorize(Roles = Roles.User)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostAttendance",
+            Summary = "Submit employee check-in with GPS verification",
+            Description = "### 📍 Precision Attendance Engine\n\n" +
+                        "This endpoint validates and records employee attendance using a multi-layered verification process. It ensures the employee is physically present and checking in within their assigned shift window.\n\n" +
+                        "#### **⚙️ Verification Pipeline:**\n" +
+                        "| Layer | Validation Logic |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Geo-Fencing** | Calculates the distance between the employee's coordinates and the branch center point. Must be within the branch `Radius`. |\n" +
+                        "| **Shift Matching** | Identifies the correct shift (including overnight support). Allows check-in **30 mins before** start and up to **1 hour before** end. |\n" +
+                        "| **Lateness Calculation** | Automatically triggers a 'Late' record if the check-in is more than **15 mins** after the shift start. |\n" +
+                        "| **Duplicate Prevention** | Prevents multiple check-ins for the same shift instance. |\n\n" +
+                        "#### **🕒 Time Handling:**\n" +
+                        "* **Overnight Support**: Seamlessly handles shifts that cross the midnight boundary.\n" +
+                        "* **Immutable Records**: Once a successful check-in is logged, it cannot be modified by the user.",
+            Tags = new[] { "3. Precision Attendance Engine" }
+        )]
+        [SwaggerRequestExample(typeof(AttendanceDTO), typeof(AttendanceRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status201Created, typeof(AttendanceSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status422UnprocessableEntity, typeof(AttendanceShiftErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(AttendanceLocationErrorExample))]
+        [ProducesResponseType(typeof(string), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddAttendance([FromBody] AttendanceDTO attendanceDto)
         {
             if (!ModelState.IsValid)
@@ -163,6 +104,33 @@ namespace HR_System_API.Controllers
         [HttpPost]
         [Route("~/Attendance/TakeLeave")]
         [Authorize(Roles = Roles.User)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostLeave",
+            Summary = "Record employee check-out and finalize shift",
+            Description = "### 🏁 Shift Termination & Overtime Engine\n\n" +
+                          "This endpoint finalizes the working session for an employee. It performs a reverse-lookup to match the check-out time with the previously recorded check-in.\n\n" +
+                          "#### **⚙️ Business Rules & Workflow:**\n" +
+                          "| Rule | Validation Logic |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Attendance Check** | **Strict Dependency**: User cannot record a leave unless a matching `Attendance` record exists for the current shift. |\n" +
+                          "| **Location Tracking** | Verifies the employee is still within the branch's GPS `Radius` during check-out. |\n" +
+                          "| **Shift Alignment** | Handles complex transitions, including **Overnight Shifts** and matching with the `NextShift` window. |\n" +
+                          "| **Overtime Processing** | Automatically triggers the `RecordOvertimeForDay` logic to calculate extra hours based on `GeneralSettings`. |\n\n" +
+                          "#### **⚠️ Operational Constraints:**\n" +
+                          "* **Duplicate Leave**: Prevents recording multiple leave entries for the same shift instance.\n" +
+                          "* **Time Range**: Leave must be recorded between the shift end time and the start of the next assigned shift.",
+            Tags = new[] { "3. Precision Attendance Engine" }
+        )]
+        [SwaggerRequestExample(typeof(LeaveDTO), typeof(LeaveRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status201Created, typeof(LeaveSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(AttendanceLocationErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status422UnprocessableEntity, typeof(LeaveNoAttendanceErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddLeave([FromBody] LeaveDTO leaveDto)
         {
             //_unitOfWork.ShiftAnalysisService.AnalyzePreviousShiftForEmployees(new DateTime(2025, 3, 24, 10, 00, 0));
@@ -208,6 +176,33 @@ namespace HR_System_API.Controllers
         [HttpPost]
         [Route("~/Attendance/TakeLeaveByAdmin")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostLeaveByAdmin",
+            Summary = "Administrative check-out override",
+            Description = "### 🛡️ Authorized Attendance Correction\n\n" +
+                        "This endpoint allows administrators to manually record a check-out (leave) for an employee. It is primarily used for compliance corrections or when an employee is unable to check out via the mobile app.\n\n" +
+                        "#### **⚙️ Automated Simulation Logic:**\n" +
+                        "Unlike standard check-outs, this process auto-populates critical data to ensure a valid record:\n" +
+                        "| Data Point | Source of Simulation |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Geofencing** | Automatically uses the **Branch's Latitude/Longitude** coordinates to ensure the record passes location audits. |\n" +
+                        "| **Timestamp** | Combines the provided `LeaveDate` with the assigned **Shift End Time** from the database. |\n" +
+                        "| **Validation** | Verifies the employee-shift relationship before persistence. |\n\n" +
+                        "#### **⚠️ Security & Audit:**\n" +
+                        "* **Admin Only**: Strictly restricted to users with the `Admin` role.\n" +
+                        "* **Audit Trail**: This operation is logged as an administrative action for transparency.",
+            Tags = new[] { "3. Precision Attendance Engine" }
+        )]
+        [SwaggerRequestExample(typeof(LeaveByAdminDTO), typeof(LeaveByAdminRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(LeaveByAdminSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(LeaveAdminValidationErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status422UnprocessableEntity, typeof(LeaveAdminInvalidEmployeeErrorExample))]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AddLeaveByAdmin([FromBody] LeaveByAdminDTO leaveDto)
         {
             if (!ModelState.IsValid)

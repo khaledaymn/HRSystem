@@ -49,7 +49,6 @@ namespace HRSystem.Services.NotificationServices
 
         #endregion
 
-
         #region Add Range
         public async Task AddNotificationsRange(List<AddNotificationDTO> dtos)
         {
@@ -78,7 +77,6 @@ namespace HRSystem.Services.NotificationServices
             }
         }
         #endregion
-
 
         #region Get Notification
 
@@ -111,7 +109,6 @@ namespace HRSystem.Services.NotificationServices
         }
 
         #endregion
-
 
         #region Delete Notification
 

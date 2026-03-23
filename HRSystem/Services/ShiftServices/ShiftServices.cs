@@ -27,87 +27,6 @@ namespace HRSystem.Services.ShiftServices
 
         #region Create Shift
 
-        //public async Task<bool> CreateShiftAsync(AddShiftDTO shiftDto)
-        //{
-        //    bool ownsTransaction = false;
-        //    IDbContextTransaction? transaction = null;
-
-        //    try
-        //    {
-        //        if (shiftDto == null || string.IsNullOrEmpty(shiftDto.EmployeeId))
-        //        {
-        //            _logger.LogWarning("Invalid shift data: Shift DTO is null or EmployeeId is empty.");
-        //            return false;
-        //        }
-
-        //        if (_unitOfWork.GetDbContext().Database.CurrentTransaction == null)
-        //        {
-        //            transaction = await _unitOfWork.BeginTransactionAsync();
-        //            ownsTransaction = true;
-        //        }
-
-        //        var employee = await _unitOfWork.UsersServices.GetByID(shiftDto.EmployeeId);
-        //        if (employee == null)
-        //        {
-        //            _logger.LogWarning("Employee with ID {EmployeeId} not found.", shiftDto.EmployeeId);
-        //            if (ownsTransaction)
-        //            {
-        //                await _unitOfWork.RollbackAsync();
-        //            }
-        //            return false;
-        //        }
-
-        //        var newShift = new Shift
-        //        {
-        //            StartTime = DateTime.ParseExact(shiftDto.StartTime, "H:mm", CultureInfo.InvariantCulture),
-        //            EndTime = DateTime.ParseExact(shiftDto.EndTime, "H:mm", CultureInfo.InvariantCulture)
-        //        };
-
-        //        _logger.LogDebug("Adding new shift: StartTime={StartTime}, EndTime={EndTime}",
-        //            newShift.StartTime, newShift.EndTime);
-        //        await _unitOfWork.Repository<Shift>().ADD(newShift);
-        //        await _unitOfWork.Save();
-
-        //        var employeeShift = new EmployeeShift
-        //        {
-        //            EmployeeId = shiftDto.EmployeeId,
-        //            ShiftId = newShift.Id
-        //        };
-
-        //        _logger.LogDebug("Assigning shift to employee: EmployeeId={EmployeeId}, ShiftId={ShiftId}",
-        //            employeeShift.EmployeeId, employeeShift.ShiftId);
-        //        await _unitOfWork.Repository<EmployeeShift>().ADD(employeeShift);
-
-        //        await _unitOfWork.Save();
-
-        //        if (ownsTransaction)
-        //        {
-        //            await _unitOfWork.CommitAsync();
-        //        }
-
-        //        _logger.LogInformation("Shift assigned successfully to EmployeeId: {EmployeeId}, ShiftId: {ShiftId}",
-        //            employeeShift.EmployeeId, newShift.Id);
-        //        return true;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        if (ownsTransaction)
-        //        {
-        //            await _unitOfWork.RollbackAsync();
-        //        }
-        //        _logger.LogError(ex, "Failed to create shift assignment for EmployeeId: {EmployeeId}. Error: {Message}",
-        //            shiftDto?.EmployeeId, ex.Message);
-        //        throw; 
-        //    }
-        //    finally
-        //    {
-        //        if (ownsTransaction && transaction != null)
-        //        {
-        //            await transaction.DisposeAsync();
-        //        }
-        //    }
-        //}
-
         public async Task<bool> CreateShiftAsync(AddShiftDTO shiftDto)
         {
             bool ownsTransaction = false;
@@ -237,53 +156,7 @@ namespace HRSystem.Services.ShiftServices
 
         #endregion
 
-
         #region Update Shift
-
-        //public async Task<bool> UpdateShiftAsync(ShiftDTO shiftDto)
-        //{
-
-        //    try
-        //    {
-        //        if (shiftDto == null || string.IsNullOrEmpty(shiftDto.EmployeeId))
-        //        {
-        //            _logger.LogWarning("Invalid shift data: Shift DTO is null or EmployeeId is empty.");
-        //            return false;
-        //        }
-
-        //        var existingShift = await _unitOfWork.Repository<Shift>().GetById(shiftDto.Id);
-        //        if (existingShift == null)
-        //        {
-        //            _logger.LogWarning("Shift with ID {ShiftId} not found.", shiftDto.Id);
-        //            return false;
-        //        }
-
-        //        if (!string.IsNullOrEmpty(shiftDto.StartTime))
-        //            existingShift.StartTime = DateTime.ParseExact(shiftDto.StartTime, "H:mm", CultureInfo.InvariantCulture);
-
-        //        if (!string.IsNullOrEmpty(shiftDto.EndTime))
-        //            existingShift.EndTime = DateTime.ParseExact(shiftDto.EndTime, "H:mm", CultureInfo.InvariantCulture);
-
-        //        if ((!string.IsNullOrEmpty(shiftDto.StartTime) || !string.IsNullOrEmpty(shiftDto.EndTime)) &&
-        //            existingShift.StartTime >= existingShift.EndTime)
-        //        {
-        //            _logger.LogWarning("Invalid time range after update: StartTime {StartTime} is not before EndTime {EndTime}.",
-        //                existingShift.StartTime, existingShift.EndTime);
-        //            return false;
-        //        }
-
-        //        _unitOfWork.Repository<Shift>().Update(existingShift);
-        //        await _unitOfWork.Save();
-
-        //        _logger.LogInformation("Shift updated successfully: ShiftId={ShiftId}", shiftDto.Id);
-        //        return true;
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, "Failed to update shift with ID: {ShiftId}. Error: {Message}", shiftDto?.Id, ex.Message);
-        //        return false;
-        //    }
-        //}
 
         public async Task<bool> UpdateShiftAsync(ShiftDTO shiftDto)
         {
@@ -368,7 +241,6 @@ namespace HRSystem.Services.ShiftServices
         
         #endregion
 
-
         #region Delete Shift
         public async Task<bool> DeleteShiftAsync(DeleteShiftDTO dto)
         {
@@ -422,7 +294,6 @@ namespace HRSystem.Services.ShiftServices
         }
         #endregion
 
-
         #region Get Shift By EmployeeId
 
         public async Task<List<ShiftDTO>> GetByEmployeeId(string employeeId)
@@ -467,7 +338,6 @@ namespace HRSystem.Services.ShiftServices
         }
 
         #endregion
-
 
         #region Get Shift By Id
 

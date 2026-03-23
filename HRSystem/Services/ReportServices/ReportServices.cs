@@ -53,7 +53,6 @@ namespace HRSystem.Services.ReportServices
 
         #endregion
 
-
         #region Get Late Times
 
         public async Task<List<ReportDTO>> GetMonthlyLateReport()
@@ -113,7 +112,6 @@ namespace HRSystem.Services.ReportServices
         }
 
         #endregion
-
 
         #region Get All Attendances And Leaves For Employee
 
@@ -293,7 +291,6 @@ namespace HRSystem.Services.ReportServices
 
         #endregion
 
-
         #region Attendance Reports
 
         public async Task<List<AttendanceReportDTO>> AttendanceReport(ParamDTO dto)
@@ -454,7 +451,6 @@ namespace HRSystem.Services.ReportServices
 
         #endregion
 
-
         #region Get Employee Absences
 
         public async Task<List<AbsenceReportDTO>> GetEmployeeAbsent(AttendanceAndLeaveReportDTO dto)
@@ -604,7 +600,6 @@ namespace HRSystem.Services.ReportServices
 
         #endregion
 
-
         #region Absence Reports
 
         public async Task<List<AbsenceSummaryReportDTO>> AbsenceReport(ParamDTO dto)
@@ -685,15 +680,12 @@ namespace HRSystem.Services.ReportServices
 
         #endregion
 
-
         #region TO DO: Get Monthly Salary Report
 
         #endregion
 
-
         #region TO DO: Get Monthly Vacation Report
 
         #endregion
-
     }
 }

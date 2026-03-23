@@ -1,14 +1,20 @@
 ﻿using HRSystem.DTO.AttendanceDTOs;
+using HRSystem.DTO.AuthenticationDTOs;
 using HRSystem.DTO.EmployeeDTOs;
 using HRSystem.DTO.UserDTOs;
 using HRSystem.Helper;
 using HRSystem.Models;
 using HRSystem.Services.UsersServices;
 using HRSystem.Services.VacationServices;
+using HRSystem.Swagger.UsersExamples.Requests;
+using HRSystem.Swagger.UsersExamples.Responses.Error;
+using HRSystem.Swagger.UsersExamples.Responses.Success;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 
 namespace HRSystem.Controllers
 {
@@ -28,121 +34,35 @@ namespace HRSystem.Controllers
 
         #region Create User
 
-        /// <summary>
-        /// Creates a new user in the system.
-        /// This endpoint allows an admin to register a new user by providing necessary details such as name, email, and other personal information.
-        /// </summary>
-        /// <remarks>
-        /// This endpoint requires admin privileges and expects a valid JSON payload conforming to the <see cref="CreateUserDTO"/> structure.
-        /// It performs validation on the input data and returns an authentication response with user details and a token upon success.
-        /// </remarks>
-        /// <param name="model">
-        /// The user data to create, provided in the request body as a.
-        /// /// <para><strong>Example Request:</strong></para>
-        /// <code>
-        /// POST /Users/Create
-        /// {
-        ///     "name": "John Doe",
-        ///     "email": "john.doe@example.com",
-        ///     "address": "123 Main St, Springfield",
-        ///     "dateOfBarth": "1990-05-15T00:00:00",
-        ///     "phoneNumber": "+1-555-123-4567",
-        ///     "userName": "johndoe",
-        ///     "nationalid": "987654321",
-        ///     "salary": 50000.75,
-        ///     "shiftType": "Morning",
-        ///     "gender": "Male",
-        ///     "dateOfWork": "2025-01-01T00:00:00",
-        ///     "password": "SecurePass123!"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the result of the user creation process.
-        /// On success, it returns HTTP 200 (OK) with user details and an authentication token.
-        /// On failure, it returns appropriate error codes with descriptive messages.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully created the user. Returns user details and an authentication token.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "User created successfully",
-        ///     "user": {
-        ///         "id": "123e4567-e89b-12d3-a456-426614174000",
-        ///         "name": "John Doe",
-        ///         "email": "john.doe@example.com",
-        ///         "userName": "johndoe",
-        ///         "phoneNumber": "+1-555-123-4567",
-        ///         "address": "123 Main St, Springfield",
-        ///         "nationalid": "987654321",
-        ///         "salary": 50000.75,
-        ///         "shiftType": "Morning",
-        ///         "gender": "Male",
-        ///         "dateOfWork": "2025-01-01",
-        ///         "dateOfBarth": "1990-05-15",
-        ///         "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        ///         "roles": ["User"]
-        ///     }
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad Request. Returned when the input data is invalid or fails validation.
-        /// Example Response (Validation Error):
-        /// <code>
-        /// {
-        ///     "name": ["Name is required."],
-        ///     "email": ["Invalid email format."]
-        /// }
-        /// </code>
-        /// Example Response (Business Logic Error):
-        /// <code>
-        /// {
-        ///     "message": "Email already exists in the system."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Authentication required. Please provide a valid token."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller lacks admin privileges.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Access denied. Admin role required."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="500">
-        /// Server Error. Returned when an unexpected error occurs during user creation.
-        /// Example Response (Generic Error):
-        /// <code>
-        /// {
-        ///     "message": "An error occurred while creating the user",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// Example Response (Detailed Error):
-        /// <code>
-        /// {
-        ///     "message": "An error occurred while creating the user",
-        ///     "error": "User creation failed due to duplicate National ID",
-        ///     "timestamp": "2025-03-24T14:30:00Z"
-        /// }
-        /// </code>
-        /// </response>
-        /// <exception cref="Exception">Thrown when an unexpected error occurs (e.g., database failure). Caught and returned as a 500 response with error details.</exception>
         [HttpPost]
         [Route("~/Users/Create")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostUser",
+            Summary = "Register and onboard a new employee",
+            Description = "### 🚀 Automated Employee Onboarding\n\n" +
+                        "This endpoint orchestrates a full onboarding workflow for new personnel. It ensures that the employee account is not only created but also fully configured for immediate use.\n\n" +
+                        "#### **⚙️ Atomic Provisioning Workflow:**\n" +
+                        "| Phase | Action | Logic |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Identity** | Account Creation | Generates an **ASP.NET Identity** user with secure password hashing. |\n" +
+                        "| **2. Role Assignment** | Authorization | Automatically assigns the `User` role (or `Admin` if name is 'Admin'). |\n" +
+                        "| **3. Scheduling** | Default Shift | Creates an initial **9:00 AM - 5:00 PM** shift entry automatically. |\n" +
+                        "| **4. Integrity** | Transaction Guard | Wraps all steps in a DB transaction; fails all if one step fails. |\n\n" +
+                        "#### **⚠️ Validation Rules:**\n" +
+                        "* **Uniqueness**: Rejects duplicate `Email` or `Name` (Username).\n" +
+                        "* **Geographical Linking**: Must provide a valid `BranchId` for attendance tracking.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(CreateUserDTO), typeof(CreateUserRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(CreateUserSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(CreateUserValidationErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(CreateUserDuplicateErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateUser([FromBody] CreateUserDTO model)
         {
             if (!ModelState.IsValid)
@@ -193,135 +113,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get All Users
 
-        /// <summary>
-        /// Retrieves a list of all users in the system.
-        /// This endpoint allows an admin to fetch all registered users for administrative purposes.
-        /// </summary>
-        /// <remarks>
-        /// This is a GET endpoint that requires admin privileges. It returns a collection of user data if available, or an appropriate error message if no users exist or an issue occurs.
-        /// No parameters are required as it fetches all users indiscriminately.
-        /// </remarks>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the result of the user retrieval process.
-        /// On success, it returns HTTP 200 (OK) with a list of users.
-        /// On failure, it returns appropriate error codes with descriptive messages.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully retrieved the list of users.
-        /// Example Response (Multiple Users):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "data": [
-        ///         {
-        ///             "id": "123e4567-e89b-12d3-a456-426614174000",
-        ///             "name": "John Doe",
-        ///             "email": "john.doe@example.com",
-        ///             "userName": "johndoe",
-        ///             "phoneNumber": "+1-555-123-4567",
-        ///             "address": "123 Main St, Springfield",
-        ///             "nationalId": "987654321",
-        ///             "salary": 50000.75,
-        ///             "shiftType": "Morning",
-        ///             "gender": "Male",
-        ///             "dateOfWork": "2025-01-01",
-        ///             "dateOfBirth": "1990-05-15"
-        ///         },
-        ///         {
-        ///             "id": "987fcdeb-12ab-34cd-e567-890123456789",
-        ///             "name": "Jane Smith",
-        ///             "email": "jane.smith@example.com",
-        ///             "userName": "janesmith",
-        ///             "phoneNumber": "+1-555-987-6543",
-        ///             "address": "456 Oak Ave, Riverside",
-        ///             "nationalId": "123456789",
-        ///             "salary": 60000.00,
-        ///             "shiftType": "Evening",
-        ///             "gender": "Female",
-        ///             "dateOfWork": "2024-11-15",
-        ///             "dateOfBirth": "1988-09-22"
-        ///         }
-        ///     ]
-        /// }
-        /// </code>
-        /// Example Response (Single User):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "data": [
-        ///         {
-        ///             "id": "123e4567-e89b-12d3-a456-426614174000",
-        ///             "name": "John Doe",
-        ///             "email": "john.doe@example.com",
-        ///             "userName": "johndoe",
-        ///             "phoneNumber": "+1-555-123-4567",
-        ///             "address": "123 Main St, Springfield",
-        ///             "nationalId": "987654321",
-        ///             "salary": 50000.75,
-        ///             "shiftType": "Morning",
-        ///             "gender": "Male",
-        ///             "dateOfWork": "2025-01-01",
-        ///             "dateOfBirth": "1990-05-15"
-        ///         }
-        ///     ]
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Authentication required. Please provide a valid token."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller lacks admin privileges.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Access denied. Admin role required."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not Found. Returned when no users exist in the system.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "No users found."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="500">
-        /// Server Error. Returned when an unexpected error occurs during retrieval.
-        /// Example Response (Generic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving users.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// Example Response (Detailed Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving users.",
-        ///     "error": "Timeout occurred while querying the database",
-        ///     "timestamp": "2025-03-24T15:45:00Z"
-        /// }
-        /// </code>
-        /// </response>
-        /// <exception cref="Exception">Thrown when an unexpected error occurs (e.g., database failure). Caught and returned as a 500 response with error details.</exception>
         [HttpGet]
         [Route("~/Users/GetAll")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetPersonnelDirectory",
+            Summary = "Search and paginate through employee directory",
+            Description = "### 🔍 Advanced Workforce Discovery\n\n" +
+                        "Retrieves a paginated list of employees with support for multi-criteria filtering. This endpoint is designed for administrative dashboards to manage large workforce datasets efficiently.\n\n" +
+                        "#### **⚙️ Search & Hydration Logic:**\n" +
+                        "| Feature | Technical Implementation |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Flexible Filtering** | Uses an **'OR' logic sequence** across `Name`, `Email`, `NationalId`, and more. If multiple filters are provided, any match will return the record. |\n" +
+                        "| **Data Hydration** | For every user found, the system performs sub-queries to fetch their active **Shifts**, **Branch details**, and **System Roles**. |\n" +
+                        "| **Pagination** | Implements `.Skip()` and `.Take()` at the database level for optimized performance. |\n\n" +
+                        "#### **📋 Query Capabilities:**\n" +
+                        "* **Partial Matches**: `Name`, `Email`, and `PhoneNumber` support partial string matching (`.Contains()`).\n" +
+                        "* **Exact Matches**: `Gender`, `Salary`, and `Dates` (Hiring/Birth) require exact values.\n\n" +
+                        "> **Pro Tip:** If no filters are provided, the system returns all users sorted alphabetically by Name.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(PaginationDTO), typeof(UserSearchRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UserSearchSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UserSearchEmptyExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(UserSearchErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetUsers([FromQuery] PaginationDTO pagination)
         {
             try
@@ -360,63 +181,33 @@ namespace HRSystem.Controllers
         }
         #endregion
 
-
         #region Get User By ID
 
-        /// <summary>
-        /// Retrieves a user by their ID.
-        /// </summary>
-        /// <param name="id">The unique identifier of the user to retrieve.</param>
-        /// <returns>
-        /// Returns the user details if found, or an error message if the user is not found or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint retrieves a user by ID and requires Admin or User role authorization.
-        /// </remarks>
-        /// <response code="200">
-        /// Returns the user details when the request is successful.
-        /// ```json
-        /// {
-        ///   "success": true,
-        ///   "message": "User retrieved successfully.",
-        ///   "data": {
-        ///     "id": "12345",
-        ///     "name": "John Doe",
-        ///     "email": "john@example.com"
-        ///   }
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="401">
-        /// Returned when the user is not authenticated or lacks required role authorization.
-        /// ```json
-        /// {
-        ///   "message": "Unauthorized"
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the user with the specified ID is not found.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "User with ID '12345' not found."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "An error occurred while retrieving the user.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpGet]
         [Route("~/Users/GetById/{id}")]
         [Authorize(Roles = $"{Roles.Admin},{Roles.User}")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetEmployeeProfile",
+            Summary = "Fetch comprehensive employee profile by Identity ID",
+            Description = "### 👤 Unified Profile Retrieval\n\n" +
+                        "Retrieves a detailed employee dossier combining identity credentials, geographic branch assignments, and scheduled work shifts into a single payload.\n\n" +
+                        "#### **⚙️ Profile Reconstruction Logic:**\n" +
+                        "| Data Source | Logic Applied |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Identity Store** | Fetches core attributes (`Email`, `Name`, `Salary`) from ASP.NET Identity. |\n" +
+                        "| **Shift Resolver** | Maps and formats active assignments from the `EmployeeShifts` junction table to `H:mm` format. |\n" +
+                        "| **Branch Locator** | Hydrates the profile with current Geo-fencing coordinates and allowed `Radius`. |\n\n" +
+                        "#### **🔐 Security Policy:**\n" +
+                        "* **Role Access**: Restricted to `Admin` for organizational auditing or `User` for self-profile retrieval.\n" +
+                        "* **Fallback Logic**: If no branch or shifts are assigned, the respective objects will return `null` or an empty list without failing the request.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetUserByIdSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(GetUserNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetById(string id)
         {
             try
@@ -455,11 +246,32 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get Employees By Branch ID
 
         [HttpGet]
         [Route("~/Users/GetEmployeesByBranchId/{BranchId}")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetEmployeesByBranch",
+            Summary = "Retrieve all employees assigned to a specific branch",
+            Description = "### 🏢 Branch-Level Workforce Retrieval\n\n" +
+                          "Fetches a comprehensive list of all personnel linked to a specific organizational unit (Branch). This endpoint is essential for branch managers to monitor their local workforce and schedules.\n\n" +
+                          "#### **⚙️ Retrieval & Mapping Engine:**\n" +
+                          "| Process | Description |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Branch Filtering** | Performs an optimized SQL query to filter the `AspNetUsers` store by `BranchId`. |\n" +
+                          "| **Deep Hydration** | For each employee found, the system resolves their specific **Shifts** (formatted to `H:mm`) and confirms their **Branch details**. |\n" +
+                          "| **Role Resolution** | Asynchronously fetches assigned system roles for every user in the list. |\n\n" +
+                          "#### **⚠️ Constraints & Validation:**\n" +
+                          "* **ID Validation**: Rejects `BranchId` values less than or equal to zero (400 Bad Request).\n" +
+                          "* **Empty State**: Returns a 404 Not Found if the branch exists but currently has no assigned employees.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetBranchEmployeesSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(BranchEmployeesNotFoundErrorExample))]
+        [ProducesResponseType(typeof(List<AuthenticationDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetEmployeesByBranchId(int BranchId)
         {
             try
@@ -484,12 +296,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get Employee Vacations
 
         [HttpGet]
         [Route("~/Users/EmployeeVacations/{EmployeeId}")]
-        [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [Authorize(Roles = $"{Roles.Admin},{Roles.User}")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetEmployeeVacationBalance",
+            Summary = "Retrieve detailed vacation consumption for an employee",
+            Description = "### 🌴 Vacation Analytics Engine\n\n" +
+                          "Calculates and retrieves the total vacation days consumed by an employee within a specific month and year. The engine dynamically converts logged hours into 'Work Days' based on the system's global settings.\n\n" +
+                          "#### **⚙️ Calculation Logic:**\n" +
+                          "| Factor | Logic Applied |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Hour-to-Day Ratio** | Divides total vacation hours by `NumberOfDayWorkingHours` defined in **General Settings**. |\n" +
+                          "| **Time-Bound Filter** | Automatically defaults to the **Current Month/Year** if not explicitly provided in the query string. |\n" +
+                          "| **Data Aggregation** | Groups all vacation entries for the period to provide a summarized `TotalVacationDays` count. |\n\n" +
+                          "#### **⚠️ Operational Constraints:**\n" +
+                          "* **Dependency**: Requires `GeneralSettings` to be configured; otherwise, the calculation will fail.\n" +
+                          "* **Localization**: Dates in the details list are formatted as `yyyy-MM-dd` for frontend consistency.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetVacationsSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(VacationNotFoundErrorExample))]
+        [ProducesResponseType(typeof(EmployeeVacationsDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> EmployeeVacations(string EmployeeId,[FromQuery] ParamDTO dto)
         {
             try
@@ -516,11 +349,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get All Employees Vacations
         [HttpGet]
         [Route("~/Users/GetAllEmployeesVacations")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetAllStaffVacations",
+            Summary = "Generate a global vacation consumption report for all staff",
+            Description = "### 📊 Organizational Vacation Audit\n\n" +
+                          "Generates a high-level summary of vacation usage across the entire workforce. It calculates the total days taken by each employee within the specified billing month.\n\n" +
+                          "#### **⚙️ Reporting Intelligence:**\n" +
+                          "| Feature | Logic | Purpose |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **Cross-Reference** | Matches `EmployeeVacation` logs with `AspNetUsers` profiles. | Validates record ownership and display names. |\n" +
+                          "| **Dynamic Ratio** | Uses `GeneralSettings.NumberOfDayWorkingHours` for conversion. | Ensures calculations respect the latest corporate policy. |\n" +
+                          "| **Smart Pagination** | Filters records in memory first, then paginates the resulting unique employee list. | Optimizes DB performance for heavy reporting months. |\n\n" +
+                          "#### **🔐 Admin Constraints:**\n" +
+                          "* **Authorization**: Strictly limited to the `Admin` role.\n" +
+                          "* **Period Defaulting**: If `Month`/`Year` are omitted, the report automatically generates for the **current calendar month**.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(ParamDTO), typeof(ReportParamRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(AllVacationsSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(AllVacationsNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> AllEmployeesVacations([FromQuery]ParamDTO dto)
         {
             try
@@ -549,10 +404,32 @@ namespace HRSystem.Controllers
         }
         #endregion
 
-
         #region Get Employees Salaries
         [HttpGet]
         [Route("~/Users/GetAllEmployeesSalaries")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetAllStaffSalaries",
+            Summary = "Retrieve a global net salary report for all employees",
+            Description = "### 💰 Organizational Payroll Summary\n\n" +
+                          "Fetches the pre-calculated net salary records for all employees within a specific fiscal month and year. This data is pulled from the finalized `EmployeeSalaries` ledger.\n\n" +
+                          "#### **⚙️ Reporting Engine Logic:**\n" +
+                          "| Process | Description |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Date Framing** | Automatically generates a start-to-end date range for the provided `Month`/`Year`. |\n" +
+                          "| **Null Handling** | If no period is specified, the system defaults to the **current calendar month**. |\n" +
+                          "| **Resource Mapping** | Joins salary logs with the `Users` table to resolve employee names. |\n\n" +
+                          "#### **📋 Pagination & Sorting:**\n" +
+                          "* **Order**: Results are sorted alphabetically by `EmployeeName` to facilitate manual auditing.\n" +
+                          "* **Page Control**: Efficiently skips and takes records at the SQL level using `ParamDTO` inputs.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(ParamDTO), typeof(ReportParamRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(AllSalariesSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(SalariesNotFoundErrorExample))]
+        [ProducesResponseType(typeof(List<EmployeesWithSalaryDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> EmployeesSalaries([FromQuery] ParamDTO dto)
         {
             try
@@ -576,11 +453,33 @@ namespace HRSystem.Controllers
         }
         #endregion
 
-
         #region Get Employee Salary Details
 
         [HttpGet]
         [Route("~/Users/EmployeeSalaryDetails/{EmployeeId}")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetDetailedPayrollSlip",
+            Summary = "Generate a comprehensive salary breakdown for an employee",
+            Description = "### 💳 Payroll Audit & Analysis Engine\n\n" +
+                          "Calculates a detailed real-time payroll slip for an employee by auditing their monthly performance against corporate financial rules.\n\n" +
+                          "#### **⚠️ Potential Errors:**\n" +
+                          "| Status Code | Scenario | Reason |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **404 Not Found** | **Employee Missing** | The provided `EmployeeId` does not exist in the database. |\n" +
+                          "| **500 Server Error** | **Settings Missing** | The system could not find `GeneralSettings` to calculate rates. |\n\n" +
+                          "#### **⚙️ Calculation Logic:**\n" +
+                          "* **Base Rate**: Derived from `BaseSalary` divided by effective working days.\n" +
+                          "* **Deductions**: Calculated from late hours and unauthorized absence logs.\n" +
+                          "* **Bonuses**: Includes Overtime, Sales Percentages, and Friday attendance premiums.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetSalaryDetailsSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(SalaryEmployeeNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(SalaryGeneralSettingsErrorExample))]
+        [ProducesResponseType(typeof(SalaryDetailsDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> EmployeeSalaryDetails(string EmployeeId, int? month = null, int? year = null)
         {
             try
@@ -605,77 +504,38 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Edit User
 
-        /// <summary>
-        /// Updates an existing user in the system.
-        /// </summary>
-        /// <param name="model">The data transfer object containing the updated user details.</param>
-        /// <returns>
-        /// Returns a success message if the user is updated, or an error message if the user is not found or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint updates a user and requires Admin role authorization. The request body must contain valid user details.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "id": "12345",
-        ///   "name": "Updated John Doe",
-        ///   "email": "john.updated@example.com"
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a success message when the user is updated successfully.
-        /// ```json
-        /// {
-        ///   "success": true,
-        ///   "message": "User updated successfully."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="400">
-        /// Returned when the request model is invalid.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "Invalid user data provided.",
-        ///   "errors": ["The Email field is required."]
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="401">
-        /// Returned when the user is not authenticated or lacks Admin role authorization.
-        /// ```json
-        /// {
-        ///   "message": "Unauthorized"
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the user with the specified ID is not found or cannot be updated.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "User with ID '12345' not found or could not be updated."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "An error occurred while updating the user.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpPut]
         [Route("~/Users/Edit")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "UpdateEmployeeProfile",
+            Summary = "Update existing employee details",
+            Description = "### 🔄 Dynamic Profile Synchronization\n\n" +
+                            "Modifies an existing employee record in the Identity store and HR database. This endpoint supports **Partial Updates**, meaning only fields included in the request body will be overwritten.\n\n" +
+                            "#### **⚙️ Update Intelligence:**\n" +
+                            "| Field | Logic Applied |\n" +
+                            "| :--- | :--- |\n" +
+                            "| **Null Guard** | Fields sent as `null` or omitted are ignored, preserving existing database values. |\n" +
+                            "| **Identity Sync** | Updating `Name` automatically synchronizes both `Name` and `UserName` properties. |\n" +
+                            "| **Enum Validation** | The `Gender` string is strictly parsed against the system's `Gender` enum. |\n\n" +
+                            "#### **⚠️ Constraints & Errors:**\n" +
+                            "* **404 Not Found**: Returned if the `Id` does not match any user in the **ASP.NET Identity** system.\n" +
+                            "* **400 Bad Request**: Triggered by invalid model state or unsupported `Gender` values.\n" +
+                            "* **500 Server Error**: Occurs if the Identity `UpdateAsync` operation fails (e.g., duplicate email check).",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(UpdateUserDTO), typeof(EditUserRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(EditUserSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(EditUserNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(EditUserValidationErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Edit([FromBody] UpdateUserDTO model)
         {
            
@@ -726,12 +586,38 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update Salary 
 
         [HttpPut]
         [Route("~/Users/UpdateSalary")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "ManualSalaryAdjustment",
+            Summary = "Manually override employee net salary for a specific period",
+            Description = "### 💰 Manual Payroll Correction\n\n" +
+                          "Allows authorized administrators to manually adjust the final net salary record for an employee. This operation targets a specific billing cycle defined by the `Month` and `Year` parameters.\n\n" +
+                          "#### **⚙️ Adjustment Intelligence:**\n" +
+                          "| Logic | Description |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Temporal Locking** | The update only affects the record matching the exact `Month` and `Year` in the `EmployeeSalaries` ledger. |\n" +
+                          "| **Non-Negative Guard** | Rejects any attempt to set a negative salary amount. |\n" +
+                          "| **Direct Injection** | Bypasses standard system calculations (Overtime/Absence) for that specific record. |\n\n" +
+                          "#### **⚠️ Operational Constraints:**\n" +
+                          "* **404 Not Found**: Returned if no salary record has been generated yet for the specified period.\n" +
+                          "* **Authorization**: Requires `Admin` privileges to maintain fiscal integrity.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(UpdateSalaryDTO), typeof(UpdateSalaryRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateSalarySuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(SalaryNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(SalaryValidationErrorExample))]
+
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateSalary([FromBody] UpdateSalaryDTO model, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -803,12 +689,39 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update User Work Statistics
 
         [HttpPut]
         [Route("~/Users/UpdateWorkStatistics")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PutWorkStatistics",
+            Summary = "Manually adjust employee work-hour logs",
+            Description = "### ⏱️ Work Statistics Correction Hub\n\n" +
+                          "This administrative endpoint allows for the direct modification of hour logs for absences, vacations, overtime, or lateness. It serves as an override mechanism for automated system logs.\n\n" +
+                          "#### **⚙️ Processing Logic:**\n" +
+                          "| Category | Target Table | Logic |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **Absent** | `EmployeeAbsents` | Filters by `EmployeeId` and exact `Date`. |\n" +
+                          "| **Vacation** | `EmployeeVacations` | Updates hours for approved vacation entries. |\n" +
+                          "| **Overtime/Late** | `EmployeeExtraAndLateHours` | Targets specific behavioral logs based on the `Type` string. |\n\n" +
+                          "#### **⚠️ Critical Rules:**\n" +
+                          "* **Temporal Precision**: The system matches the record based on the Day, Month, and Year components of the provided `Date`.\n" +
+                          "* **Type Rigidity**: Only the four specified types are processed; others return a 400 error.\n" +
+                          "* **Record Existence**: This is an **Update** operation; it will fail with 404 if a record for that date doesn't already exist.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(UpdateWorkStatisticsDTO), typeof(UpdateWorkStatsRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateWorkStatsSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(WorkStatsNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(WorkStatsValidationErrorExample))]
+
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateWorkStatistics([FromBody] UpdateWorkStatisticsDTO model)
         {
             if (!ModelState.IsValid)
@@ -865,58 +778,34 @@ namespace HRSystem.Controllers
         }
         #endregion
 
-
         #region Delete User
 
-        /// <summary>
-        /// Deletes a user from the system by their ID.
-        /// </summary>
-        /// <param name="id">The unique identifier of the user to delete.</param>
-        /// <returns>
-        /// Returns a success message if the user is deleted, or an error message if the user is not found or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint deletes a user and requires Admin or User role authorization.
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a success message when the user is deleted successfully.
-        /// ```json
-        /// {
-        ///   "success": true,
-        ///   "message": "User and associated records deleted successfully."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="401">
-        /// Returned when the user is not authenticated or lacks required role authorization.
-        /// ```json
-        /// {
-        ///   "message": "Unauthorized"
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the user with the specified ID is not found or cannot be deleted.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "User with ID '12345' not found or could not be deleted."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "success": false,
-        ///   "message": "An error occurred while deleting the user.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpDelete]
         [Route("~/Users/Delete/{id}")]
         [Authorize(Roles = Roles.Admin + "," + Roles.User)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "TerminateUserAccount",
+            Summary = "Permanently delete a user and all related work records",
+            Description = "### ⚠️ Irreversible Account Termination\n\n" +
+                        "Performs a multi-stage deletion process to remove a user from the system. This endpoint ensures that no residual data remains in junction tables.\n\n" +
+                        "#### **⚙️ Atomic Cleanup Workflow:**\n" +
+                        "| Phase | Target | Logic |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Relationship Cleanup** | `EmployeeShifts` | Removes all links between the employee and their work schedules. |\n" +
+                        "| **2. Resource Cleanup** | `Shifts` | Deletes the specific shift configurations associated with this employee. |\n" +
+                        "| **3. Identity Deletion** | `AspNetUsers` | Finalizes the process by deleting the core Identity account. |\n\n" +
+                        "#### **🛡️ Transaction Integrity:**\n" +
+                        "* **Rollback Guard**: If any stage fails (e.g., Identity error), the entire transaction is rolled back, preserving all records.\n" +
+                        "* **Concurrency**: Logs a warning if the user is not found, returning a clean 404 response.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(DeleteUserSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(DeleteUserNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteUser(string id)
         {
             try
@@ -954,12 +843,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update Sales Percentage
 
         [HttpPut]
         [Route("~/Users/UpdateSalesPercentage")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PutAdditionalIncentives",
+            Summary = "Update or create additional salary incentives for an employee",
+            Description = "### 📈 Incentive & Commission Management\n\n" +
+                          "Manages the `AdditionalSalary` record for a specific employee. This endpoint allows administrators to inject sales-based bonuses and special Friday work rates into the payroll engine.\n\n" +
+                          "#### **⚙️ Upsert Intelligence:**\n" +
+                          "| Scenario | Action | Technical Result |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **No existing record** | **Create** | Inserts a new `AdditionalSalary` entry for the specified Month/Year. |\n" +
+                          "| **Record exists** | **Update** | Modifies the current `SalesPercentage` and `FridaySalary` values. |\n\n" +
+                          "#### **⚖️ Financial Rules:**\n" +
+                          "* **Temporal Scope**: The incentives are strictly tied to the provided `Month` and `Year` and will be picked up by the next salary calculation run.\n" +
+                          "* **Defaulting**: If `FridaySalary` is not provided, it defaults to `0` to prevent calculation errors.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(UpdateSalesPresentageDTO), typeof(UpdateSalesRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateSalesSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(UpdateSalesNotFoundErrorExample))]
+
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateSalesPercentage([FromBody] UpdateSalesPresentageDTO model)
         {
             if (!ModelState.IsValid)

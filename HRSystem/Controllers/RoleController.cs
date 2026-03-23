@@ -2,11 +2,16 @@
 using HRSystem.Extend;
 using HRSystem.Helper;
 using HRSystem.Services.RolesServices;
+using HRSystem.Swagger.RoleExamples.Requests;
+using HRSystem.Swagger.RoleExamples.Responses.Error;
+using HRSystem.Swagger.RoleExamples.Responses.Success;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -29,73 +34,34 @@ namespace HRSystem.Controllers
 
         #region Create Role
 
-        /// <summary>
-        /// Creates a new role in the system.
-        /// This endpoint allows an admin or authorized user to create a new role by providing the role name.
-        /// </summary>
-        /// <param name="model">
-        /// The data required to create a new role (as defined in RoleCreateDTO).
-        /// Example Request (RoleCreateDTO):
-        /// <code>
-        /// {
-        ///     "roleName": "Editor"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> indicating the result of the role creation operation.
-        /// </returns>
-        /// <response code="200">
-        /// Role created successfully. Returns a success message and the created role details.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "Role created successfully.",
-        ///     "role": {
-        ///         "id": "role-123",
-        ///         "name": "Editor"
-        ///     }
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad request. Returned when the provided model is invalid or role creation fails (e.g., role name already exists).
-        /// Example Response (Invalid Model):
-        /// <code>
-        /// {
-        ///     "errors": {
-        ///         "roleName": ["Role name is required."]
-        ///     }
-        /// }
-        /// </code>
-        /// Example Response (Creation Failed):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Error creating role."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while creating the role.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// </response>
         [HttpPost]
         [Route("~/Roles/Create")]
+        [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostNewRole",
+            Summary = "Register a new security role",
+            Description = "### 🔐 Security Privilege Provisioning\n\n" +
+                        "Adds a new administrative or functional role to the system's Identity store. This role can later be assigned to employees to control access to specific endpoints.\n\n" +
+                        "#### **⚙️ Role Creation Logic:**\n" +
+                        "| Phase | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Normalization** | Case-Insensitive Check | Identity Core ensures 'Admin' and 'admin' are treated as duplicates. |\n" +
+                        "| **2. Validation** | Integrity Check | Verifies the role name is not null and meets system length requirements. |\n" +
+                        "| **3. Persistence** | Store Sync | Commits the new role to the `AspNetRoles` table. |\n\n" +
+                        "#### **⚠️ Constraints:**\n" +
+                        "* **Admin Only**: This operation requires an active administrative session.\n" +
+                        "* **Uniqueness**: Role names must be unique system-wide.",
+            Tags = new[] { "2. Personnel & Organization" } 
+        )]
+        [SwaggerRequestExample(typeof(RoleCreateDTO), typeof(CreateRoleRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status201Created, typeof(CreateRoleSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(RoleExistsErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Create([FromBody] RoleCreateDTO model)
         {
             if (!ModelState.IsValid)
@@ -143,68 +109,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get All 
 
-        /// <summary>
-        /// Retrieves a list of all roles in the system.
-        /// This endpoint allows an admin or authorized user to fetch all role details.
-        /// </summary>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the list of roles or an error message.
-        /// </returns>
-        /// <response code="200">
-        /// Roles retrieved successfully. Returns a success message and the list of roles.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "roles": [
-        ///         {
-        ///             "id": "role-123",
-        ///             "name": "Admin"
-        ///         },
-        ///         {
-        ///             "id": "role-456",
-        ///             "name": "Editor"
-        ///         },
-        ///         {
-        ///             "id": "role-789",
-        ///             "name": "User"
-        ///         }
-        ///     ]
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not found. Returned when no roles are found in the system.
-        /// Example Response (Not Found):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "No roles found."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving roles.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// </response>
         [HttpGet]
         [Route("~/Roles/GetAll")]
+        [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetAllSecurityRoles",
+            Summary = "Retrieve a comprehensive list of all system roles",
+            Description = "### 📜 Global Role Directory\n\n" +
+                        "Fetches all defined security roles from the **ASP.NET Identity** store. This list is primarily used for administrative mapping and privilege assignment.\n\n" +
+                        "#### **⚙️ Retrieval Intelligence:**\n" +
+                        "| Logic | Description |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Data Transformation** | Automatically maps internal `IdentityRole` entities to light-weight `RoleDTO` objects. |\n" +
+                        "| **Empty Handling** | If no roles are configured, the system returns an empty array instead of a 404, ensuring frontend stability. |\n" +
+                        "| **Security Boundary** | Accessible strictly by users with the **Admin** role to prevent exposure of security hierarchy. |\n\n" +
+                        "#### **⚠️ Response Guidance:**\n" +
+                        "* **Success (200)**: Look into the `Data` field for the list of roles.\n" +
+                        "* **Unauthorized (401)**: Triggered if the JWT token is missing or expired.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetAllRolesSuccessExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetRoles()
         {
             try
@@ -244,59 +175,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get By Id 
 
-        /// <summary>
-        /// Retrieves a role by its ID.
-        /// This endpoint allows an admin or authorized user to fetch the details of a specific role using its ID.
-        /// </summary>
-        /// <param name="id">The ID of the role to retrieve.</param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the role details or an error message.
-        /// </returns>
-        /// <response code="200">
-        /// Role retrieved successfully. Returns a success message and the role's details.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "role": {
-        ///         "id": "role-123",
-        ///         "name": "Admin"
-        ///     }
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not found. Returned when the role with the specified ID does not exist.
-        /// Example Response (Not Found):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Role not found."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving the role.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// </response>
         [HttpGet]
         [Route("~/Roles/GetById/{id}")]
+        [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetSingleSecurityRole",
+            Summary = "Retrieve a specific security role profile",
+            Description = "### 🔍 Target Privilege Discovery\n\n" +
+                        "Fetches the full metadata of a security role identified by its unique GUID. This endpoint is vital for ensuring consistency before modifying security policies.\n\n" +
+                        "#### **⚙️ Retrieval Intelligence:**\n" +
+                        "| Factor | Technical Logic |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **ID Validation** | The service layer enforces a strict non-empty string check to prevent malformed queries. |\n" +
+                        "| **Identity Store Sync** | Directly queries the `AspNetRoles` table using the built-in `FindByIdAsync` manager. |\n" +
+                        "| **Consistency Guard** | Returns a clear 404 response if the ID is formatted correctly but does not exist in the store. |\n\n" +
+                        "#### **🔐 Security Context:**\n" +
+                        "* **Authorization**: Strictly limited to **Admin** role to prevent leakage of the internal security structure.\n" +
+                        "* **Input**: Expects a string-based ID (typically a GUID) in the URL path.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetRoleByIdSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(RoleByIdNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetRoleById(string id)
         {
             try
@@ -331,74 +236,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update
 
-        /// <summary>
-        /// Updates an existing role in the system.
-        /// This endpoint allows an admin or authorized user to update a role's details by providing the role ID and new name.
-        /// </summary>
-        /// <param name="model">
-        /// The data required to update a role (as defined in RoleUpdateDTO).
-        /// Example Request (RoleUpdateDTO):
-        /// <code>
-        /// {
-        ///     "roleId": "role-123",
-        ///     "roleName": "SeniorEditor"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> indicating the result of the role update operation.
-        /// </returns>
-        /// <response code="200">
-        /// Role updated successfully. Returns a success message.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "Role updated successfully."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad request. Returned when the provided model is invalid or role update fails (e.g., role not found or name already exists).
-        /// Example Response (Invalid Model):
-        /// <code>
-        /// {
-        ///     "errors": {
-        ///         "roleId": ["The role ID is required."],
-        ///         "roleName": ["The role name is required."]
-        ///     }
-        /// }
-        /// </code>
-        /// Example Response (Update Failed):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Error updating role."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while updating the role.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// </response>
         [HttpPut]
         [Route("~/Roles/Update")]
+        [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PutSecurityRole",
+            Summary = "Modify an existing security role's name",
+            Description = "### 🔄 Role Metadata Synchronization\n\n" +
+                        "Updates the descriptive name of a security role in the `AspNetRoles` store. This operation is non-destructive to user assignments as it preserves the original Role GUID.\n\n" +
+                        "#### **⚙️ Update Intelligence:**\n" +
+                        "| Logic | Description |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **GUID Consistency** | Ensures that only the name is changed, maintaining all existing employee-to-role relationships. |\n" +
+                        "| **Normalization** | The Identity Manager automatically handles name normalization to ensure system-wide consistency. |\n" +
+                        "| **Validation Guard** | Rejects requests with null or empty IDs/Names before reaching the database layer. |\n\n" +
+                        "#### **⚠️ Critical Impact:**\n" +
+                        "* **Naming Conflicts**: The operation will fail if the new `RoleName` matches another existing role.\n" +
+                        "* **Permissions**: Strictly restricted to the **Admin** role.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(RoleUpdateDTO), typeof(UpdateRoleRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateRoleSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(UpdateRoleNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Update([FromBody] RoleUpdateDTO model)
         {
             if (!ModelState.IsValid)
@@ -449,66 +316,35 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Detete Role
 
-        /// <summary>
-        /// Deletes a role by its ID.
-        /// This endpoint allows an admin or authorized user to delete a role from the system using its ID.
-        /// </summary>
-        /// <param name="id">The ID of the role to delete.</param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> indicating the result of the delete operation.
-        /// </returns>
-        /// <response code="200">
-        /// Role deleted successfully. Returns a success message.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "Role deleted successfully."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad request. Returned when the role cannot be deleted (e.g., role is in use or has associated users).
-        /// Example Response (Delete Failed):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Error deleting role. The role may be in use or has associated users."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not found. Returned when the role with the specified ID does not exist.
-        /// Example Response (Not Found):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Role not found."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while deleting the role.",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// </response>
         [HttpDelete]
         [Route("~/Roles/Delete/{id}")]
+        [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "TerminateSecurityRole",
+            Summary = "Permanently remove a security role",
+            Description = "### ⚠️ Irreversible Privilege Removal\n\n" +
+                        "Deletes a specific security role from the `AspNetRoles` store. This action is irreversible and should be performed only when the role is no longer assigned to any users.\n\n" +
+                        "#### **⚙️ Operational Workflow:**\n" +
+                        "| Stage | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Identity Check** | `FindByIdAsync` | Verifies the role exists before attempting deletion. |\n" +
+                        "| **2. Dependency Check** | System Integrity | Identity Core internally validates if the role can be safely removed. |\n" +
+                        "| **3. Finalization** | Hard Delete | Removes the record from the database and clears the security cache. |\n\n" +
+                        "#### **🚨 Critical Impact:**\n" +
+                        "* **User Assignment**: If the role is currently assigned to users, the deletion may fail depending on the database's foreign key constraints.\n" +
+                        "* **Access Loss**: Users currently relying on this role for access will lose those permissions immediately upon deletion.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(DeleteRoleSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(DeleteRoleNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(DeleteRoleServerErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Delete(string id)
         {
             try
@@ -538,116 +374,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Assign User To Role
 
-        /// <summary>
-        /// Assigns a role to a specific user in the system.
-        /// This endpoint allows an admin to add a role to a user based on their unique identifier and the role name.
-        /// </summary>
-        /// <remarks>
-        /// This endpoint requires admin privileges and expects a user ID and role name as route parameters.
-        /// It returns a success message if the role is assigned successfully, or an error if the operation fails or an issue occurs.
-        /// </remarks>
-        /// <param name="userId">
-        /// The unique identifier of the user to assign the role to (e.g., a GUID or string-based ID).
-        /// </param>
-        /// <param name="roleName">
-        /// The name of the role to assign to the user (e.g., "Admin", "User").
-        /// <para><strong>Example Request:</strong></para>
-        /// <code>
-        /// POST /Users/AddUserToRole/123e4567-e89b-12d3-a456-426614174000/User
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the result of the role assignment process.
-        /// On success, it returns HTTP 200 (OK) with a success message.
-        /// On failure, it returns appropriate error codes with descriptive messages.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully added the user to the role. Returns a confirmation message.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "User successfully added to the 'User' role."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad Request. Returned when the input data is invalid or the operation fails.
-        /// Example Response (Validation Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Invalid role assignment request.",
-        ///     "errors": [
-        ///         "Role 'User' does not exist.",
-        ///         "User ID is invalid."
-        ///     ]
-        /// }
-        /// </code>
-        /// Example Response (Business Logic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "User is already assigned to the 'User' role.",
-        ///     "errors": []
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Authentication required. Please provide a valid token."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller lacks admin privileges.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Access denied. Admin role required."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not Found. Returned when the user or role does not exist.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "User or role not found.",
-        ///     "errors": []
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="500">
-        /// Server Error. Returned when an unexpected error occurs during role assignment.
-        /// Example Response (Generic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while adding the user to the role",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// Example Response (Detailed Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while adding the user to the role",
-        ///     "error": "Role assignment failed due to permission conflict",
-        ///     "timestamp": "2025-03-24T17:00:00Z"
-        /// }
-        /// </code>
-        /// </response>
-        /// <exception cref="Exception">Thrown when an unexpected error occurs (e.g., database failure). Caught and returned as a 500 response with error details.</exception>
         [HttpPost]
         [Route("~/Users/AddUserToRole")]
+        [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "SyncUserRoles",
+            Summary = "Synchronize employee security roles",
+            Description = "### 🔐 Security Role Synchronization\n\n" +
+                          "This endpoint performs an **Atomic Override** of an employee's security privileges. It clears all existing roles and assigns a new specified set.\n\n" +
+                          "#### **⚙️ Synchronization Logic:**\n" +
+                          "| Step | Action | Description |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **1. Identity Check** | User & Role Validation | Ensures the `UserId` exists and all `RoleNames` are defined in the system. |\n" +
+                          "| **2. Clean Slate** | Role Purge | Executes `RemoveFromRolesAsync` to wipe any previous assignments. |\n" +
+                          "| **3. Re-assignment** | Role Injection | Executes `AddToRolesAsync` to apply the new security context. |\n\n" +
+                          "#### **⚠️ Critical Rules:**\n" +
+                          "* **Partial Failure**: If role removal fails, the new roles will not be added to maintain consistency.\n" +
+                          "* **JWT Refresh**: The affected user may need to re-login to reflect role changes in their JWT claims.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerRequestExample(typeof(UpdateUserRolesDTO), typeof(AssignRoleRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(AssignRoleSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(RoleNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateUserRoles(UpdateUserRolesDTO dto)
         {
             try
@@ -677,117 +433,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Delete User From Role
 
-        /// <summary>
-        /// Removes a role from a specific user in the system.
-        /// This endpoint allows an admin to delete a role assignment for a user based on their unique identifier and the role name.
-        /// </summary>
-        /// <remarks>
-        /// This endpoint requires admin privileges and expects a user ID and role name as route parameters.
-        /// It returns a success message if the role is removed successfully, or an error if the operation fails or an issue occurs.
-        /// </remarks>
-        /// <param name="userId">
-        /// The unique identifier of the user from whom the role will be removed (e.g., a GUID or string-based ID).
-        /// </param>
-        /// <param name="roleName">
-        /// The name of the role to remove from the user (e.g., "Admin", "User").
-        /// <para><strong>Example Request:</strong></para>
-        /// <code>
-        /// DELETE /users/123e4567-e89b-12d3-a456-426614174000/roles/User
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the result of the role removal process.
-        /// On success, it returns HTTP 200 (OK) with a success message.
-        /// On failure, it returns appropriate error codes with descriptive messages.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully removed the user from the role. Returns a confirmation message.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "User successfully removed from the 'User' role."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad Request. Returned when the input data is invalid or the operation fails.
-        /// Example Response (Validation Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "Invalid role removal request.",
-        ///     "errors": [
-        ///         "Role 'User' does not exist.",
-        ///         "User ID is invalid."
-        ///     ]
-        /// }
-        /// </code>
-        /// Example Response (Business Logic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "User is not assigned to the 'User' role.",
-        ///     "errors": []
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Authentication required. Please provide a valid token."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller lacks admin privileges.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "message": "Access denied. Admin role required."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Not Found. Returned when the user or role does not exist.
-        /// Example Response:
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "User or role not found.",
-        ///     "errors": []
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="500">
-        /// Server Error. Returned when an unexpected error occurs during role removal.
-        /// Example Response (Generic Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while removing the user from the role",
-        ///     "error": "Database connection failed"
-        /// }
-        /// </code>
-        /// Example Response (Detailed Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while removing the user from the role",
-        ///     "error": "Role removal failed due to permission conflict",
-        ///     "timestamp": "2025-03-24T17:15:00Z"
-        /// }
-        /// </code>
-        /// </response>
-        /// <exception cref="Exception">Thrown when an unexpected error occurs (e.g., database failure). Caught and returned as a 500 response with error details.</exception>
         [HttpDelete]
         [Route("users/{userId}/roles/{roleName}")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "RevokeUserRole",
+            Summary = "Revoke a specific security role from an employee",
+            Description = "### 🛡️ Granular Privilege Revocation\n\n" +
+                        "Removes a single specified role from an employee's profile while preserving their other existing permissions. This is a critical operation for internal role transitions.\n\n" +
+                        "#### **⚙️ Revocation Workflow:**\n" +
+                        "| Phase | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Identity Check** | `FindByIdAsync` | Confirms the target employee exists in the system. |\n" +
+                        "| **2. Role Verification** | `RoleExistsAsync` | Confirms the specified role name is valid and active. |\n" +
+                        "| **3. Membership Audit** | `IsInRoleAsync` | Prevents redundant operations if the user doesn't possess the role. |\n" +
+                        "| **4. Execution** | `RemoveFromRoleAsync` | Safely detaches the role from the user in the `AspNetUserRoles` table. |\n\n" +
+                        "#### **⚠️ Security Notes:**\n" +
+                        "* **Real-time Impact**: The change is effective immediately in the database, but active sessions may require a token refresh.\n" +
+                        "* **Admin Privileges**: Only users with elevated `Admin` roles can perform revocation.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(DeleteUserFromRoleSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(UserNotInRoleErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteUserFromRole(string userId, string roleName)
         {
             try

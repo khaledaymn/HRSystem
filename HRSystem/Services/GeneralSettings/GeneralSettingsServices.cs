@@ -18,7 +18,7 @@ namespace HRSystem.Services.GeneralSettings
         }
 
         #region Add General Settings
-        public async Task<GeneralSettingDTO> AddGeneralSettings(AddGeneralSettingDTO model)
+        public async Task<AddGeneralSettingDTO> AddGeneralSettings(AddGeneralSettingDTO model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model), "The provided model cannot be null.");
@@ -52,7 +52,7 @@ namespace HRSystem.Services.GeneralSettings
                 throw new InvalidOperationException("An error occurred while saving the general settings. Please try again later.", ex);
             }
 
-            return new GeneralSettingDTO
+            return new AddGeneralSettingDTO
             {
                 NumberOfVacationsInYear = generalSetting.NumberOfVacationsInYear,
                 RateOfExtraAndLateHour = generalSetting.RateOfExtraHour,
@@ -65,7 +65,7 @@ namespace HRSystem.Services.GeneralSettings
 
         #region Get General Settings
 
-        public async Task<GeneralSettingDTO> GetGeneralSettings()
+        public async Task<AddGeneralSettingDTO> GetGeneralSettings()
         {
             try
             {
@@ -79,7 +79,7 @@ namespace HRSystem.Services.GeneralSettings
 
                 _logger.LogInformation("Successfully fetched general settings with ID {Id}.", generalSetting.Id);
 
-                return new GeneralSettingDTO
+                return new AddGeneralSettingDTO
                 {
                     NumberOfVacationsInYear = generalSetting.NumberOfVacationsInYear,
                     RateOfExtraAndLateHour = generalSetting.RateOfExtraHour,
@@ -97,7 +97,7 @@ namespace HRSystem.Services.GeneralSettings
 
 
         #region Update General Settings
-        public async Task<GeneralSettingDTO> UpdateGeneralSettings(AddGeneralSettingDTO model)
+        public async Task<AddGeneralSettingDTO> UpdateGeneralSettings(AddGeneralSettingDTO model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model), "The provided model cannot be null.");
@@ -134,7 +134,7 @@ namespace HRSystem.Services.GeneralSettings
                 throw new InvalidOperationException("An error occurred while updating the general settings. Please try again later.", ex);
             }
 
-            return new GeneralSettingDTO
+            return new AddGeneralSettingDTO
             {
                 NumberOfVacationsInYear = generalSetting.NumberOfVacationsInYear,
                 RateOfExtraAndLateHour = generalSetting.RateOfExtraHour,

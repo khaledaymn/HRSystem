@@ -91,6 +91,7 @@ namespace HRSystem.Services.AuthenticationServices
                     try
                     {
                         await _unitOfWork.UsersServices.Create(admin);
+
                         _logger.LogInformation("Default admin user created successfully for email: {Email}", data.Email);
                         user = await _userManager.FindByEmailAsync(data.Email);
                     }

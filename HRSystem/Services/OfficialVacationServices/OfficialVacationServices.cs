@@ -76,7 +76,6 @@ namespace HRSystem.Services.OfficialVacationServices
 
         #endregion
 
-
         #region Get All Official Vacations
 
         public async Task<IEnumerable<OfficialVacationDTO>> GetAllOfficialVacationsAsync()
@@ -109,7 +108,6 @@ namespace HRSystem.Services.OfficialVacationServices
         }
 
         #endregion
-
 
         #region Get Official Vacation By Id
 
@@ -149,7 +147,6 @@ namespace HRSystem.Services.OfficialVacationServices
         }
 
         #endregion
-
 
         #region Update Official Vacation
 
@@ -213,7 +210,6 @@ namespace HRSystem.Services.OfficialVacationServices
 
         #endregion
 
-
         #region Delete Official Vacation
 
         public async Task<bool> DeleteOfficialVacationAsync(int id)
@@ -248,7 +244,6 @@ namespace HRSystem.Services.OfficialVacationServices
 
 
         #endregion
-
 
         #region Is Official Vacation
 
