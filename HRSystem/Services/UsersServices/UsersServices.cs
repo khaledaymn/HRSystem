@@ -164,7 +164,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Delete User
 
         public async Task<bool> Delete(string id)
@@ -249,7 +248,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Edit User
 
         public async Task<bool> Edit(UpdateUserDTO model)
@@ -320,7 +318,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Get All Users
         public async Task<List<AuthenticationDTO>> GetAllAsync(PaginationDTO pagination)
         {
@@ -385,7 +382,6 @@ namespace HRSystem.Services.UsersServices
         }
 
         #endregion
-
 
         #region Get User By ID
         public async Task<AuthenticationDTO?> GetByID(string id)
@@ -463,7 +459,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Get Employees Salaries
 
         public async Task<List<EmployeesWithSalaryDTO>> GetEmployeesSalaries(ParamDTO dto)
@@ -521,89 +516,7 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Get Employee Salary Details
-
-        //public async Task<SalaryDetailsDTO> GetEmployeeSalaryDetails(string employeeId, DateTime? startDate = null, DateTime? endDate = null)
-        //{
-        //    try
-        //    {
-        //        var now = DateTime.Now;
-        //        var StartDate = startDate ?? new DateTime(now.Year, now.Month, 1);
-
-        //        var EndDate = endDate ?? StartDate.AddMonths(1).AddTicks(-1);
-
-        //        if(StartDate > EndDate)
-        //        {
-        //            throw new ArgumentException("Start date cannot be later than end date.");
-        //        }
-
-        //        // Fetch the employee details including base salary
-        //        var employee = await _context.Users
-        //            .Where(u => u.Id == employeeId)
-        //            .Select(u => new { u.Name, u.BaseSalary })
-        //            .FirstOrDefaultAsync();
-
-        //        if (employee == null)
-        //        {
-        //            _logger.LogInformation("No employee found for EmployeeId: {EmployeeId}", employeeId);
-        //            throw new Exception($"Employee with ID {employeeId} not found.");
-        //        }
-
-
-        //        // Get the base salary from the ApplicationUser
-        //        double baseSalary = employee.BaseSalary;
-
-        //        // Fetch attendance and leave records within the date range (not used for calculations but kept as per your code)
-        //        var attendanceRecords = await _context.AttendancesAndLeaves
-        //            .Where(a => a.EmployeeId == employeeId && a.Time >= StartDate && a.Time <= endDate)
-        //            .ToListAsync();
-
-        //        // Calculate absence details
-        //        double absenceHours = await _context.EmployeeAbsents
-        //            .Where(a => a.EmployeeId == employeeId && a.AbsentDate >= StartDate && a.AbsentDate <= endDate)
-        //            .SumAsync(a => a.Hours);
-
-        //        double absentDays = absenceHours / 10.0; // 1 day = 10 hours
-        //        double penalizedDays = absentDays * 1.5; // 1 absent day = 1.5 days deduction
-        //        double dailySalary = baseSalary / 30.0; // Daily salary for deduction (using 30 days as per your example)
-        //        double absentDaysSalary = penalizedDays * dailySalary; // Total deduction for absences
-
-        //        // Calculate overtime and late hours
-        //        double overtimeHours = await _context.EmployeeExtraAndLateHours
-        //            .Where(a => a.EmployeeId == employeeId && a.Type == "OverTime" && a.Date >= StartDate && a.Date <= endDate)
-        //            .SumAsync(a => a.Hours);
-
-        //        double lateHours = await _context.EmployeeExtraAndLateHours
-        //            .Where(a => a.EmployeeId == employeeId && a.Type == "Late" && a.Date >= startDate && a.Date <= endDate)
-        //            .SumAsync(a => a.Hours);
-        //        // Calculate hourly rate and adjustments
-        //        double hourlyRate = baseSalary / (30.0 * 10.0); // Hourly rate = Base Salary / (30 days * 10 hours) = Base Salary / 300
-        //        double overtimeSalary = overtimeHours * 1.5 * hourlyRate; // 1 overtime hour = 1.5x hourly rate
-        //        double lateSalary = lateHours * 1.5 * hourlyRate; // 1 late hour = 1.5x hourly rate deduction
-
-        //        // Calculate total salary
-        //        double totalSalary = baseSalary - absentDaysSalary + overtimeSalary - lateSalary;
-
-        //        // Map to DTO
-        //        return new SalaryDetailsDTO
-        //        {
-        //            EmployeeName = employee.Name ?? "Not specified",
-        //            BaseSalary = baseSalary,
-        //            OverTime = overtimeHours,
-        //            OverTimeSalary = overtimeSalary,
-        //            LateTime = lateHours,
-        //            LateTimeSalary = lateSalary,
-        //            NumberOfAbsentDays = penalizedDays,
-        //            AbsentDaysSalary = absentDaysSalary,
-        //            TotalSalary = totalSalary
-        //        };
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        throw new Exception($"Error retrieving employee salary details: {ex.Message}", ex);
-        //    }
-        //}
 
         public async Task<SalaryDetailsDTO> GetEmployeeSalaryDetails(string employeeId, int? month = null, int? year = null)
         {
@@ -758,7 +671,6 @@ namespace HRSystem.Services.UsersServices
         }
 
         #endregion
-
 
         #region Calculate Employee Salary
 
@@ -964,7 +876,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Get Employees By Branch ID
 
         public async Task<List<AuthenticationDTO>> GetEmployeesByBranchId(int id)
@@ -1045,7 +956,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Update Net Salary
 
         public async Task<string> UpdateNetSalary(UpdateSalaryDTO dto)
@@ -1090,7 +1000,6 @@ namespace HRSystem.Services.UsersServices
         }
 
         #endregion
-
 
         #region Update Absent Or Vacation Or OverTime Or Late Hours
 
@@ -1202,7 +1111,6 @@ namespace HRSystem.Services.UsersServices
 
         #endregion
 
-
         #region Update Sales Percentage
         public async Task<string> UpdateSalesPresentage(UpdateSalesPresentageDTO dto)
         {
@@ -1247,7 +1155,6 @@ namespace HRSystem.Services.UsersServices
         }
 
         #endregion
-
 
     }
 }

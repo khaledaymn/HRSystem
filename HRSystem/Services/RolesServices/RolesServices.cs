@@ -25,7 +25,6 @@ namespace HRSystem.Services.RolesServices
             _logger = logger;
         }
 
-
         #region Create Role
 
         public async Task<RoleDTO?> CreateAsync(string name)
@@ -67,7 +66,6 @@ namespace HRSystem.Services.RolesServices
         }
         #endregion
 
-
         #region Get All Roles
 
         public async Task<IEnumerable<RoleDTO>> GetAllAsync()
@@ -100,7 +98,6 @@ namespace HRSystem.Services.RolesServices
 
 
         #endregion
-
 
         #region Get By Id
 
@@ -140,7 +137,6 @@ namespace HRSystem.Services.RolesServices
 
 
         #endregion
-
 
         #region Edit
 
@@ -195,7 +191,6 @@ namespace HRSystem.Services.RolesServices
 
         #endregion
 
-
         #region Delete
         public async Task<bool> DeleteAsync(string id)
         {
@@ -234,7 +229,6 @@ namespace HRSystem.Services.RolesServices
         }
 
         #endregion
-
 
         #region Assign User To Role
 
@@ -313,7 +307,6 @@ namespace HRSystem.Services.RolesServices
 
         #endregion
 
-
         #region Delete User from Role
 
         public async Task<(bool Success, string Message, IEnumerable<IdentityError>? Errors)> DeleteUserFromRoleAsync(string userId, string roleName)
@@ -322,7 +315,6 @@ namespace HRSystem.Services.RolesServices
 
             try
             {
-                // التحقق من أن المعرف والدور صالحان
                 if (string.IsNullOrEmpty(userId))
                 {
                     _logger.LogWarning("Invalid user ID provided: null or empty.");
@@ -335,7 +327,6 @@ namespace HRSystem.Services.RolesServices
                     throw new ArgumentException("Role name cannot be null or empty.", nameof(roleName));
                 }
 
-                // جلب المستخدم
                 var user = await _userManager.FindByIdAsync(userId);
                 if (user == null)
                 {
@@ -343,7 +334,6 @@ namespace HRSystem.Services.RolesServices
                     return (false, $"User with ID '{userId}' not found.", null);
                 }
 
-                // التحقق من وجود الدور
                 var roleExists = await _roleManager.RoleExistsAsync(roleName);
                 if (!roleExists)
                 {
@@ -351,7 +341,6 @@ namespace HRSystem.Services.RolesServices
                     return (false, $"Role '{roleName}' does not exist.", null);
                 }
 
-                // التحقق مما إذا كان المستخدم في الدور
                 var isInRole = await _userManager.IsInRoleAsync(user, roleName);
                 if (!isInRole)
                 {
@@ -359,7 +348,6 @@ namespace HRSystem.Services.RolesServices
                     return (false, $"User with ID '{userId}' is not in role '{roleName}'.", null);
                 }
 
-                // إزالة المستخدم من الدور
                 var result = await _userManager.RemoveFromRoleAsync(user, roleName);
                 if (result.Succeeded)
                 {
@@ -367,7 +355,6 @@ namespace HRSystem.Services.RolesServices
                     return (true, $"User with ID '{userId}' removed from role '{roleName}' successfully.", null);
                 }
 
-                // تسجيل الأخطاء إذا فشلت العملية
                 var errors = result.Errors.Select(e => e.Description);
                 _logger.LogWarning("Failed to remove user with ID: {UserId} from role: {RoleName}. Errors: {Errors}", userId, roleName, string.Join("; ", errors));
                 return (false, $"Failed to remove user with ID '{userId}' from role '{roleName}'.", result.Errors);
@@ -375,7 +362,7 @@ namespace HRSystem.Services.RolesServices
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to remove user with ID: {UserId} from role: {RoleName}. Error: {Message}", userId, roleName, ex.Message);
-                throw; // إعادة رمي الاستثناء بدلاً من إرجاع tuple مع رسالة خطأ
+                throw; 
             }
         }
 

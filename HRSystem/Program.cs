@@ -13,6 +13,7 @@ using HRSystem.Services.EmailServices;
 using HRSystem.Services.GeneralSettings;
 using HRSystem.Services.UsersServices;
 using HRSystem.Settings;
+using HRSystem.Swagger.Filter;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -20,6 +21,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 using System.Reflection;
 using System.Text;
 
@@ -209,19 +212,24 @@ builder.Services.AddSwaggerGen(option =>
     option.SwaggerDoc("v1", new OpenApiInfo
     {
         Version = "v1",
-        Title = "HR System API",
-        Description = "API documentation for HR System",
-        TermsOfService = new Uri("https://example.com/terms"),
+        Title = "⏱️ ChronoTrack: Precision HR & Workforce Geofencing API",
+        Description = "### 🌐 Overview\n" +
+                  "**ChronoTrack** is an enterprise-grade workforce management engine designed for high-stakes industrial and corporate environments. " +
+                  "It bridges the gap between physical office presence and digital payroll accuracy using advanced Geospatial validation.\n\n" +
+                  "#### 🚀 Core System Capabilities\n" +
+                  "* **Precision Attendance Engine**: A Geofencing-validated check-in system that cross-references **GPS coordinates** and branch perimeters for millisecond-accurate logs.\n" +
+                  "* **Automated Governance**: Powered by **Hangfire**, the system runs autonomous background audits to flag missing check-outs and calculate late penalties in real-time.\n" +
+                  "* **Compensation Intelligence**: A robust financial matrix that calculates net pay by aggregating base salaries, overtime incentives, and lateness deductions.\n" +
+                  "* **Architectural Integrity**: Implements the **Unit of Work** and **Generic Repository** patterns for atomic database transactions and high-performance querying.\n\n" +
+                  "#### 🔑 Security & Identity\n" +
+                  "Secured via **ASP.NET Identity Core** and **JWT Bearer Authentication**. All administrative and financial endpoints enforce strict **Role-Based Access Control (RBAC)** to ensure data privacy and fiscal security.\n\n" +
+                  "> **Engineering Note:** All geospatial calculations utilize the **Haversine Formula** to ensure accuracy across global branch networks.",
         Contact = new OpenApiContact
         {
             Name = "Khaled Ayman",
-            Email = "khaled654ayman0@gmail.com"
+            Email = "khaled654ayman0@gmail.com",
+            Url = new Uri("https://github.com/khaledaymn")
         }
-        //License = new OpenApiLicense
-        //{
-        //    Name = "Not Found any license",
-        //    Url = new Uri("https://example.com/license")
-        //}
     });
 
     // JWT Authentication setup
@@ -252,13 +260,31 @@ builder.Services.AddSwaggerGen(option =>
         }
     });
 
-    // Enable XML comments if available
-    //var xmlFilename = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    //option.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
+    option.ExampleFilters();
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        option.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+    }
+    option.TagActionsBy(api =>
+    {
+        var tag = api.ActionDescriptor.EndpointMetadata
+                     .OfType<SwaggerOperationAttribute>()
+                     .FirstOrDefault()?.Tags;
 
-    //// Make schema properties optional if they have null values
-    //option.SchemaFilter<CustomSchemaFilter>();
+        if (tag != null && tag.Length > 0)
+        {
+            return tag;
+        }
+
+        return new[] { api.ActionDescriptor.RouteValues["controller"] };
+    });
+    option.CustomSchemaIds(type => type.FullName?.Replace("HRSystem.", ""));
+    option.EnableAnnotations();
+    option.DocumentFilter<TagDescriptionsDocumentFilter>();
 });
+builder.Services.AddSwaggerExamplesFromAssemblyOf<Program>();
 #endregion
 
 

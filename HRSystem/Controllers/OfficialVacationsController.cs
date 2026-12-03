@@ -1,10 +1,15 @@
 ﻿using HRSystem.DTO.OfficialVacationDTOs;
 using HRSystem.Helper;
 using HRSystem.Services.OfficialVacationServices;
+using HRSystem.Swagger.OfficialVacationsExamples.Requests;
+using HRSystem.Swagger.OfficialVacationsExamples.Responses.Error;
+using HRSystem.Swagger.OfficialVacationsExamples.Responses.Success;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 
 namespace HRSystem.Controllers
 {
@@ -21,66 +26,32 @@ namespace HRSystem.Controllers
         }
 
         #region Add Official Vacation
-        /// <summary>
-        /// Adds a new official vacation to the system.
-        /// This endpoint allows an admin to create an official vacation by providing the necessary details.
-        /// </summary>
-        /// <param name="vacation">
-        /// The official vacation details, including the name and date.
-        /// Example Request:
-        /// <code>
-        /// {
-        ///     "vacationName": "Christmas Day",
-        ///     "vacationDay": "2025-12-25T00:00:00"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="ActionResult"/> indicating the result of the vacation creation operation.
-        /// </returns>
-        /// <response code="201">
-        /// Official vacation added successfully. Returns a confirmation message.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "success": true,
-        ///     "message": "Official vacation added successfully."
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad request. Returned when the provided model is invalid (e.g., missing required fields like vacation name or date).
-        /// Example Response (Failure):
-        /// <code>
-        /// {
-        ///     "vacationName": [
-        ///         "Vacation name is required"
-        ///     ],
-        ///     "vacationDay": [
-        ///         "Vacation day is required"
-        ///     ]
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while adding the official vacation."
-        /// }
-        /// </code>
-        /// </response>
         [HttpPost]
         [Route("~/OfficialVacations/Create")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostOfficialVacation",
+            Summary = "Register a new public holiday in the corporate calendar",
+            Description = "### 🗓️ Corporate Calendar Governance\n\n" +
+                        "Adds a new fixed holiday to the system. These dates are automatically excluded from absence calculations and considered paid non-working days for all employees.\n\n" +
+                        "#### **⚙️ Validation Logic:**\n" +
+                        "| Phase | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **Format Check** | `DateTime.TryParse` | Validates that the `VacationDay` string is a legitimate calendar date. |\n" +
+                        "| **Persistence** | Unit of Work Sync | Commits the record via Generic Repository to the `OfficialVacations` table. |\n" +
+                        "| **Formatting** | Date Normalization | The response returns the date in `yyyy/MM/dd` format for frontend consistency. |\n\n" +
+                        "#### **⚠️ Admin Note:**\n" +
+                        "Ensure the date provided does not conflict with existing records. This action requires **Admin** privileges.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerRequestExample(typeof(CreateOfficialVacationDTO), typeof(CreateVacationRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status201Created, typeof(CreateVacationSuccessExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult> AddOfficialVacationAsync([FromBody] CreateOfficialVacationDTO vacation)
         {
             if (!ModelState.IsValid)
@@ -129,60 +100,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get All Official Vacations
 
-        /// <summary>
-        /// Retrieves all official vacations from the system.
-        /// This endpoint allows an admin to retrieve a list of all official vacations stored in the system.
-        /// Example Request:
-        /// <code>
-        /// GET ~/OfficialVacations/GetAll
-        /// </code>
-        /// </summary>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the list of official vacations or an appropriate status code.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully retrieved the list of official vacations.
-        /// Example Response (Success):
-        /// <code>
-        /// [
-        ///     {
-        ///         "id": 1,
-        ///         "vacationName": "Christmas Day",
-        ///         "vacationDay": "2025-12-25T00:00:00"
-        ///     },
-        ///     {
-        ///         "id": 2,
-        ///         "vacationName": "New Year's Day",
-        ///         "vacationDay": "2026-01-01T00:00:00"
-        ///     }
-        /// ]
-        /// </code>
-        /// </response>
-        /// <response code="204">
-        /// No official vacations found in the system.
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving official vacations."
-        /// }
-        /// </code>
-        /// </response>
         [HttpGet]
         [Route("~/OfficialVacations/GetAll")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetAllVacations",
+            Summary = "Retrieve all programmed official holidays",
+            Description = "### 📅 Public Holiday Directory\n\n" +
+                        "Fetches the complete list of non-working days defined by the organization. These dates impact attendance calculations and payroll cycles.\n\n" +
+                        "#### **⚙️ Technical Workflow:**\n" +
+                        "| Step | Logic |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Data Retrieval** | Uses Generic Repository to fetch all records from `OfficialVacations` table. |\n" +
+                        "| **DTO Mapping** | Converts `DateTime` objects to `yyyy/MM/dd` strings for standardized JSON output. |\n" +
+                        "| **Validation** | If the list is empty, a `404 Not Found` response is triggered to inform the UI. |\n\n" +
+                        "#### **🛡️ Security:**\n" +
+                        "* **Admin Only**: Restricted to Administrative roles to ensure calendar integrity.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetAllVacationsSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(VacationsNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetAllOfficialVacation()
         {
             _logger.LogInformation("Received request to retrieve all official vacations.");
@@ -219,54 +163,34 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get Official Vacation By Id
 
-        /// <summary>
-        /// Retrieves an official vacation by its ID.
-        /// This endpoint allows an admin to retrieve the details of a specific official vacation by providing its ID.
-        /// </summary>
-        /// <param name="id">The ID of the official vacation to retrieve.</param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the official vacation details or an appropriate status code.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully retrieved the official vacation.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "id": 1,
-        ///     "vacationName": "Christmas Day",
-        ///     "vacationDay": "2025-12-25T00:00:00"
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Official vacation not found.
-        /// Example Response (Not Found):
-        /// <code>
-        /// "No vacation found with ID 1."
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while retrieving the official vacation."
-        /// }
-        /// </code>
-        /// </response>
         [HttpGet]
         [Route("~/OfficialVacations/GetById/{id}")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetVacationById",
+            Summary = "Retrieve a specific public holiday by its unique ID",
+            Description = "### 🔍 Single Holiday Lookup\n\n" +
+                        "Fetches detailed information about a registered official vacation. This is typically used before editing a record to ensure the correct data is populated.\n\n" +
+                        "#### **⚙️ Retrieval Logic:**\n" +
+                        "| Logic | Execution |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Input Validation** | Rejects any ID <= 0 with an ArgumentException to prevent unnecessary database hits. |\n" +
+                        "| **Data Sync** | Direct lookup via `GenericRepository.GetById`. |\n" +
+                        "| **Result Handling** | Returns a structured JSON response if found; otherwise, triggers a standard 404 response. |\n\n" +
+                        "#### **🛡️ Constraints:**\n" +
+                        "* **Security**: Accessible only to **Admin** users.\n" +
+                        "* **Format**: The date is strictly returned as a `yyyy/MM/dd` string.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(GetVacationByIdSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(VacationNotFoundErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetOfficialVacationByIdAsync(int id)
         {
             try
@@ -302,84 +226,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update Official Vacation
 
-        /// <summary>
-        /// Updates an existing official vacation by its ID.
-        /// This endpoint allows an admin to update the details of a specific official vacation by providing its ID and updated details.
-        /// </summary>
-        /// <param name="id">The ID of the official vacation to update.</param>
-        /// <param name="vacation">
-        /// The updated official vacation details, including the ID, name, and date (as defined in <see cref="OfficialVacationDTO"/>).
-        /// Example Request:
-        /// <code>
-        /// PUT ~/OfficialVacations/Edit/1
-        /// {
-        ///     "id": 1,
-        ///     "vacationName": "Updated Christmas Day",
-        ///     "vacationDay": "2025-12-25T00:00:00"
-        /// }
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> containing the updated official vacation details or an appropriate status code.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully updated the official vacation.
-        /// Example Response (Success):
-        /// <code>
-        /// {
-        ///     "id": 1,
-        ///     "vacationName": "Updated Christmas Day",
-        ///     "vacationDay": "2025-12-25T00:00:00"
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="400">
-        /// Bad request. Returned when the ID in the route does not match the ID in the body, or the model is invalid.
-        /// Example Response (ID Mismatch):
-        /// <code>
-        /// "ID mismatch between route and body."
-        /// </code>
-        /// Example Response (Invalid Model):
-        /// <code>
-        /// {
-        ///     "vacationName": [
-        ///         "Vacation name is required"
-        ///     ],
-        ///     "vacationDay": [
-        ///         "Vacation day is required"
-        ///     ]
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="404">
-        /// Official vacation not found.
-        /// Example Response (Not Found):
-        /// <code>
-        /// "Official vacation with ID 1 not found."
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while updating the official vacation."
-        /// }
-        /// </code>
-        /// </response>
         [HttpPut]
         [Route("~/OfficialVacations/Edit")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PutOfficialVacation",
+            Summary = "Modify an existing official holiday record",
+            Description = "### 🔄 Record Synchronization\n\n" +
+                        "Updates the metadata of a public holiday. This endpoint is crucial for adjusting floating holidays (like lunar-based Eids) or fixing clerical errors.\n\n" +
+                        "#### **⚙️ Update Intelligence:**\n" +
+                        "| Logic | Technical Rule |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Null Safety** | Rejects null models or IDs <= 0 before database context execution. |\n" +
+                        "| **Persistence Check** | Verifies existence using `GenericRepository`. Throws `KeyNotFoundException` if the record is missing. |\n" +
+                        "| **Parsing** | Enforces `DateTime.TryParse` to ensure the new date is logically valid. |\n" +
+                        "| **Partial Update** | Only fields provided with non-null values will be updated in the database. |\n\n" +
+                        "#### **⚠️ Impact Note:**\n" +
+                        "Updating a vacation date may trigger re-calculations in attendance reports for employees assigned to work during the newly defined holiday period.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerRequestExample(typeof(OfficialVacationDTO), typeof(UpdateVacationRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateVacationSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(VacationUpdateBadRequestExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateOfficialVacationAsync(OfficialVacationDTO vacation)
         {
             try
@@ -413,48 +289,35 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Delete Official Vacation
 
-        /// <summary>
-        /// Deletes an official vacation by its ID.
-        /// This endpoint allows an admin to delete a specific official vacation by providing its ID.
-        /// </summary>
-        /// <param name="id">
-        /// The ID of the official vacation to delete.
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> indicating the result of the deletion operation.
-        /// </returns>
-        /// <response code="204">
-        /// Official vacation deleted successfully.
-        /// </response>
-        /// <response code="404">
-        /// Official vacation not found.
-        /// Example Response (Not Found):
-        /// <code>
-        /// "No vacation found with ID 1."
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while deleting the official vacation."
-        /// }
-        /// </code>
-        /// </response>
         [HttpDelete]
         [Route("~/OfficialVacations/Delete/{id}")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "TerminateOfficialVacation",
+            Summary = "Permanently remove an official holiday from the system",
+            Description = "### 🗑️ Calendar Record Purge\n\n" +
+                          "Deletes a specific holiday record. This action is critical and will immediately impact the Attendance Engine's holiday validation logic for the affected date.\n\n" +
+                          "#### **⚙️ Deletion Workflow:**\n" +
+                          "| Stage | Action | Logic |\n" +
+                          "| :--- | :--- | :--- |\n" +
+                          "| **1. Param Check** | ID Validation | Rejects IDs <= 0 via `ArgumentException`. |\n" +
+                          "| **2. Existence Check** | Record Lookup | Queries the database to ensure the holiday exists before attempting `Delete`. |\n" +
+                          "| **3. Execution** | Hard Delete | Removes the record and commits changes via `UnitOfWork.Save()`. |\n\n" +
+                          "#### **⚠️ Critical Impact:**\n" +
+                          "* **Attendance Re-calculation**: Days previously marked as holidays will revert to normal working days, potentially marking employees as 'Absent' if they don't check in.\n" +
+                          "* **Authorization**: Strictly limited to **Admin**.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerResponse(StatusCodes.Status204NoContent, "Official vacation deleted successfully (No body returned).")]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(VacationDeleteNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(VacationDeleteBadRequestExample))]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteOfficialVacationAsync(int id)
         {
             try
@@ -485,59 +348,31 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Check Official Vacation
 
-        /// <summary>
-        /// Checks if a specific date is an official vacation.
-        /// This endpoint allows an admin to check if a given date is marked as an official vacation in the system.
-        /// </summary>
-        /// <param name="date">
-        /// The date to check (in ISO 8601 format, e.g., "2025-12-25T00:00:00").
-        /// <code>
-        /// Example Request:
-        /// GET /api/official-vacations/check?date=2025-12-25T00:00:00
-        /// </code>
-        /// </param>
-        /// <returns>
-        /// Returns an <see cref="IActionResult"/> indicating whether the specified date is an official vacation.
-        /// </returns>
-        /// <response code="200">
-        /// Successfully checked the date.
-        /// Example Response (Is Vacation):
-        /// <code>
-        /// {
-        ///     "date": "2025-12-25T00:00:00",
-        ///     "isVacation": true
-        /// }
-        /// </code>
-        /// Example Response (Not a Vacation):
-        /// <code>
-        /// {
-        ///     "date": "2025-12-26T00:00:00",
-        ///     "isVacation": false
-        /// }
-        /// </code>
-        /// </response>
-        /// <response code="401">
-        /// Unauthorized. Returned when the caller is not authenticated.
-        /// </response>
-        /// <response code="403">
-        /// Forbidden. Returned when the caller is not an admin.
-        /// </response>
-        /// <response code="500">
-        /// Server error. Returned when an unexpected error occurs on the server.
-        /// Example Response (Server Error):
-        /// <code>
-        /// {
-        ///     "success": false,
-        ///     "message": "An error occurred while checking the official vacation."
-        /// }
-        /// </code>
-        /// </response>
         [HttpGet]
         [Route("official-vacations/check")]
         [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "VerifyHolidayStatus",
+            Summary = "Check if a specific date is a non-working day",
+            Description = "### 📅 Holiday Verification Engine\n\n" +
+                        "Determines the operational status of any given date by cross-referencing global system rules and the corporate holiday registry.\n\n" +
+                        "#### **⚙️ Verification Logic (Priority Order):**\n" +
+                        "1. **Static Rule**: Automatically confirms any **Friday** as an official vacation.\n" +
+                        "2. **Dynamic Rule**: Queries the `OfficialVacations` table for matches on the provided date.\n\n" +
+                        "#### **🔬 Use Cases:**\n" +
+                        "* **Payroll Pre-check**: Verify if an employee's absence on a certain day should be penalized.\n" +
+                        "* **Shift Planning**: Ensure no mandatory shifts are assigned on holidays unless required.\n\n" +
+                        "#### **⚠️ Technical Note:**\n" +
+                        "The endpoint expects an ISO 8601 date format. Providing a default or empty date string will trigger a validation error.",
+            Tags = new[] { "4. Compensation & Leave" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(CheckVacationSuccessExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> IsOfficialVacationAsync([FromQuery] DateTime date)
         {
             try

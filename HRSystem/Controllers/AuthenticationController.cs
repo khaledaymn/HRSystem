@@ -1,8 +1,13 @@
 ﻿using HRSystem.DTO.AuthenticationDTOs;
 using HRSystem.Services.AuthenticationServices;
+using HRSystem.Swagger.AuthenticationExamples.Requests;
+using HRSystem.Swagger.AuthenticationExamples.Responses.Error;
+using HRSystem.Swagger.AuthenticationExamples.Responses.Success;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 
 namespace HRSystem.Controllers
 {
@@ -19,80 +24,32 @@ namespace HRSystem.Controllers
         }
 
         #region Login
-        /// <summary>
-        /// Authenticates a user and returns authentication details including a token if successful.
-        /// </summary>
-        /// <param name="model">The login data transfer object containing the user's email and password.</param>
-        /// <returns>
-        /// Returns an authentication result with a token if successful, or an error message if authentication fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint validates the user's credentials and returns an authentication token if the login is successful.
-        /// The request body must contain a valid email and password.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "email": "user@example.com",
-        ///   "password": "P@ssw0rd123"
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="200">
-        /// Returns the authentication details including token when login is successful.
-        /// Successful Response (200 OK):
-        /// ```json
-        /// {
-        ///   "message": "Login successful",
-        ///   "id": "12345",
-        ///   "name": "John Doe",
-        ///   "email": "user@example.com",
-        ///   "phoneNumber": "123-456-7890",
-        ///   "address": "123 Main St",
-        ///   "nationalId": "ABC123456",
-        ///   "baseSalary": 50000.0,
-        ///   "shift": [
-        ///     {
-        ///       "id": 1,
-        ///       "startTime": "08:00",
-        ///       "endTime": "16:00",
-        ///       "employeeId": "12345"
-        ///     }
-        ///   ],
-        ///   "gender": "Male",
-        ///   "branch": {
-        ///     "id": 1,
-        ///     "name": "Main Branch",
-        ///     "latitude": 40.7128,
-        ///     "longitude": -74.0060
-        ///   },
-        ///   "hiringDate": "2023-01-15",
-        ///   "dateOfBarth": "1990-05-20",
-        ///   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        ///   "roles": ["User"]
-        /// }
-        /// </response>
-        /// ```
-        /// <response code="400">
-        /// Returned when the login credentials are invalid or the request is malformed.
-        /// Bad Request Response (400):
-        /// ```json
-        /// {
-        ///   "message": "Invalid email or password"
-        /// }
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// Server Error Response (500):
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while processing your request",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpPost]
         [Route("~/Account/Login")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "AccountLogin",
+            Summary = "Authenticate user and initialize session",
+            Description = "### 🔐 Employee Access Gateway\n\n" +
+                        "This endpoint validates employee credentials and returns a comprehensive profile payload required for mobile and web applications.\n\n" +
+                        "#### **⚙️ Internal Business Logic:**\n" +
+                        "| Feature | Logic |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Auto-Admin Bootstrapping** | If the configured Admin Email is not found in the DB but matches the request, the system **automatically creates** a default Admin record. |\n" +
+                        "| **Geo-Fencing Data** | Returns Branch `Latitude`, `Longitude`, and `Radius` to enable location-based attendance checking. |\n" +
+                        "| **Shift Context** | Synchronizes employee shift timings to enforce late-arrival and early-departure rules. |\n\n" +
+                        "#### **📋 Security Context:**\n" +
+                        "* **JWT Generation**: Returns a signed token including Role claims.\n" +
+                        "* **Stateless Auth**: The token must be included in the `Authorization: Bearer <token>` header for all secure endpoints.",
+            Tags = new[] { "1. Authentication & Account" }
+        )]
+        [SwaggerRequestExample(typeof(LoginDTO), typeof(LoginRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(LoginSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status400BadRequest, typeof(LoginErrorExample))]
+        [ProducesResponseType(typeof(AuthenticationDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> Login([FromBody] LoginDTO model)
         {
             try
@@ -125,57 +82,33 @@ namespace HRSystem.Controllers
 
 
         #region Forget Password
-        /// <summary>
-        /// Initiates a password reset process for a user based on their email.
-        /// </summary>
-        /// <param name="model">The forget password data transfer object containing the user's email.</param>
-        /// <returns>
-        /// Returns a success message if the request is processed successfully, or an error message if it fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint triggers a password reset process for the specified email. If the email exists, a reset link or code will be sent.
-        /// The request body must contain a valid email.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "email": "user@example.com"
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a success message when the forget password request is processed successfully.
-        /// ```json
-        /// "success"
-        /// ```
-        /// </response>
-        /// <response code="400">
-        /// Returned when the request model is invalid or malformed.
-        /// ```json
-        /// {
-        ///   "email": [
-        ///     "The Email field is required."
-        ///   ]
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the email is not found or the forget password process fails.
-        /// ```json
-        /// "Email not found"
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while processing your request",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpPost]
         [Route("~/Account/ForgetPassword")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "AccountForgetPassword",
+            Summary = "Initiate password recovery process",
+            Description = "### 📧 Secure Password Reset Trigger\n\n" +
+                        "Sends a secure, time-sensitive reset token to the employee's registered email address. This is the first step in the automated recovery workflow.\n\n" +
+                        "#### **⚙️ Recovery Logic Workflow:**\n" +
+                        "| Step | Action | Logic |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Identity Check** | User Lookup | Verifies the email exists in the **ASP.NET Identity** store. |\n" +
+                        "| **2. Token Generation** | Security Token | Generates a unique `PasswordResetToken` for the user. |\n" +
+                        "| **3. Encoding** | URL Safety | Encodes the token using `HttpUtility.UrlEncode` to prevent transport errors. |\n" +
+                        "| **4. Notification** | SMTP Service | Dispatching a recovery email containing the token through the **Email Service**. |\n\n" +
+                        "#### **⚠️ Potential Failure Points:**\n" +
+                        "* **Unregistered Email**: Returns a **404 Not Found** with a 'not registered' message.\n" +
+                        "* **SMTP Failure**: If the email service is down, a **500 Internal Server Error** is logged and returned.",
+            Tags = new[] { "1. Authentication & Account" }
+        )]
+        [SwaggerRequestExample(typeof(ForgetPasswordDTO), typeof(ForgetPasswordRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ForgetPasswordSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(ForgetPasswordErrorExample))]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ForgetPassword([FromBody] ForgetPasswordDTO model)
         {
             try
@@ -208,89 +141,32 @@ namespace HRSystem.Controllers
 
 
         #region Reset Password
-        /// <summary>
-        /// Resets a user's password using provided credentials and returns authentication details if successful.
-        /// </summary>
-        /// <param name="model">The reset password data transfer object containing the user's email, reset token, and new password.</param>
-        /// <returns>
-        /// Returns an authentication result with a token if the reset is successful, or an error message if it fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint validates the reset token and updates the user's password. The request body must contain a valid email, reset token, and new password.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "password": "P@ssw0rd123"
-        ///   "email": "user@example.com",
-        ///   "token": "reset-token-123",
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="200">
-        /// Returns the authentication details including token when the password reset is successful.
-        /// ```json
-        /// {
-        ///   "message": "Password reset successful",
-        ///   "id": "12345",
-        ///   "name": "John Doe",
-        ///   "email": "user@example.com",
-        ///   "phoneNumber": "123-456-7890",
-        ///   "address": "123 Main St",
-        ///   "nationalId": "ABC123456",
-        ///   "baseSalary": 50000.0,
-        ///   "shift": [
-        ///     {
-        ///       "id": 1,
-        ///       "startTime": "08:00",
-        ///       "endTime": "16:00",
-        ///       "employeeId": "12345"
-        ///     }
-        ///   ],
-        ///   "gender": "Male",
-        ///   "branch": {
-        ///     "id": 1,
-        ///     "name": "Main Branch",
-        ///     "latitude": 40.7128,
-        ///     "longitude": -74.0060
-        ///   },
-        ///   "hiringDate": "2023-01-15",
-        ///   "dateOfBarth": "1990-05-20",
-        ///   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-        ///   "roles": ["User"]
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="400">
-        /// Returned when the request model is invalid or malformed.
-        /// ```json
-        /// {
-        ///   "email": [
-        ///     "The Email field is required."
-        ///   ],
-        ///   "newPassword": [
-        ///     "The NewPassword field is required."
-        ///   ]
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the reset token is invalid or the email is not found.
-        /// ```json
-        /// "Invalid token or email"
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while resetting your password",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>        
         [HttpPost]
         [Route("~/Account/ResetPassword")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "AccountResetPassword",
+            Summary = "Complete password recovery and initialize session",
+            Description = "### 🔑 Secure Identity Restoration\n\n" +
+                            "Finalizes the password recovery workflow by validating the security token and updating the account credentials. Upon success, the system automatically authenticates the user.\n\n" +
+                            "#### **⚙️ Atomic Fulfillment Logic:**\n" +
+                            "| Action | Logic |\n" +
+                            "| :--- | :--- |\n" +
+                            "| **Token Validation** | Verifies the token against the **ASP.NET Identity** security stamp. |\n" +
+                            "| **Credential Update** | Replaces the old password hash with the new one. |\n" +
+                            "| **Instant Auth** | Generates a new **JWT Token** and fetches the employee's `Shift` and `Branch` data immediately. |\n\n" +
+                            "#### **⚠️ Critical Security Notes:**\n" +
+                            "* **One-Time Use**: The reset token is invalidated immediately after a successful reset.\n" +
+                            "* **Password Policy**: New passwords must comply with the system's complexity requirements (Length, Non-alphanumeric, etc.).",
+            Tags = new[] { "1. Authentication & Account" }
+        )]
+        [SwaggerRequestExample(typeof(ResetPasswordDTO), typeof(ResetPasswordRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(ResetPasswordSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(LoginErrorExample))]
+        [ProducesResponseType(typeof(AuthenticationDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDTO model)
         {
             try

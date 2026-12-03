@@ -1,10 +1,15 @@
 ﻿using HRSystem.DTO.BranchDTOs;
 using HRSystem.Helper;
 using HRSystem.Services.BranchServices;
+using HRSystem.Swagger.BranchsExamples.Requests;
+using HRSystem.Swagger.BranchsExamples.Responses.Error;
+using HRSystem.Swagger.BranchsExamples.Responses.Success;
 using HRSystem.UnitOfWork;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
+using Swashbuckle.AspNetCore.Filters;
 
 namespace HRSystem.Controllers
 {
@@ -21,55 +26,30 @@ namespace HRSystem.Controllers
         }
 
         #region Get All Branches
-        /// <summary>
-        /// Retrieves a list of all branches in the system.
-        /// </summary>
-        /// <returns>
-        /// Returns a list of branch details if successful, or an error message if the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint retrieves all branches available in the system. It requires Admin role authorization.
-        /// No request body is needed as it’s a GET request.
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a list of all branches when the request is successful.
-        /// ```json
-        /// [
-        ///   {
-        ///     "id": 1,
-        ///     "name": "Main Branch",
-        ///     "latitude": 40.7128,
-        ///     "longitude": -74.0060
-        ///   },
-        ///   {
-        ///     "id": 2,
-        ///     "name": "Downtown Branch",
-        ///     "latitude": 34.0522,
-        ///     "longitude": -118.2437
-        ///   }
-        /// ]
-        /// ```
-        /// </response>
-        /// <response code="401">
-        /// Returned when the user is not authenticated or lacks Admin role authorization.
-        /// ```json
-        /// {
-        ///   "message": "Unauthorized"
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing or if the branch service returns null.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while retrieving branches.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpGet]
-        [Authorize(Roles = Roles.Admin)]
         [Route("~/Branchs/GetAll")]
+        [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetAllBranches",
+            Summary = "Retrieve a comprehensive list of all company branches",
+            Description = "### 🌍 Global Location Directory\n\n" +
+                          "Fetches all registered branches with their complete spatial configuration. This data is critical for assigning employees to locations and validating GPS check-ins.\n\n" +
+                          "#### **⚙️ Operational Insights:**\n" +
+                          "| Attribute | Business Logic |\n" +
+                          "| :--- | :--- |\n" +
+                          "| **Spatial Data** | Provides `Latitude` and `Longitude` for map rendering. |\n" +
+                          "| **Radius Guard** | Defines the physical boundary (in meters) for valid attendance via the mobile app. |\n" +
+                          "| **Access Control** | Strictly limited to **Admin** role for organizational oversight. |\n\n" +
+                          "#### **🚨 Error Handling:**\n" +
+                          "* **500 Internal Error**: Returned if the database fails or the service layer returns a null reference.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(BranchSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(BranchErrorExample))]
+        [ProducesResponseType(typeof(List<BranchDTO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetAllBranches()
         {
             _logger.LogInformation("Received request to retrieve all branches.");
@@ -100,49 +80,32 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Get Branch By Id
-        /// <summary>
-        /// Retrieves the details of a specific branch by its ID.
-        /// </summary>
-        /// <param name="id">The unique identifier of the branch to retrieve.</param>
-        /// <returns>
-        /// Returns the branch details if found, or an error message if the branch does not exist or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint retrieves a single branch based on the provided ID. The ID must be a valid integer.
-        /// </remarks>
-        /// <response code="200">
-        /// Returns the branch details when the request is successful.
-        /// ```json
-        /// {
-        ///   "id": 1,
-        ///   "name": "Main Branch",
-        ///   "latitude": 40.7128,
-        ///   "longitude": -74.0060
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the branch with the specified ID is not found.
-        /// ```json
-        /// {
-        ///   "message": "Branch with ID 1 not found."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while retrieving the branch.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpGet]
         [Route("~/Branchs/GetById")]
         [Authorize(Roles = Roles.Admin + ", " + Roles.User)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "GetBranchProfile",
+            Summary = "Retrieve a specific branch profile by ID",
+            Description = "### 📍 Precision Location Discovery\n\n" +
+                        "Fetches a single branch's metadata and geospatial configuration. This profile is essential for mobile clients to initialize regional **Geo-fencing** parameters.\n\n" +
+                        "#### **⚙️ Data Mapping Intelligence:**\n" +
+                        "| Feature | Technical Application |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Spatial Coordinates** | Returns `Latitude` and `Longitude` for precise GPS anchoring. |\n" +
+                        "| **Boundary Definition** | Returns the `Radius` (in meters) which defines the valid attendance perimeter. |\n" +
+                        "| **ID Validation** | Enforces a positive integer constraint at the service layer to prevent invalid queries. |\n\n" +
+                        "#### **🔐 Security Context:**\n" +
+                        "* **Authorized Access**: Open to both `Admin` and `User` roles to allow employees to see their assigned branch details.\n" +
+                        "* **Error Handling**: Returns a 404 status if the requested ID does not correspond to an active branch record.",
+            Tags = new[] { "2. Personnel & Organization" } // تم الربط بالتاج الصحيح بناءً على طلبك
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(BranchByIdSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(BranchNotFoundErrorExample))]
+        [ProducesResponseType(typeof(BranchDTO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetBranchById(int id)
         {
 
@@ -172,58 +135,33 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Create Branch
-        /// <summary>
-        /// Creates a new branch in the system.
-        /// </summary>
-        /// <param name="branchDto">The data transfer object containing the details of the branch to create.</param>
-        /// <returns>
-        /// Returns the created branch details with its ID if successful, or an error message if the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint creates a new branch and requires Admin role authorization. The request body must contain valid branch details.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "name": "New Branch",
-        ///   "latitude": 37.7749,
-        ///   "longitude": -122.4194
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="201">
-        /// Returns the created branch details when the request is successful.
-        /// ```json
-        /// {
-        ///   "id": 3,
-        ///   "name": "New Branch",
-        ///   "latitude": 37.7749,
-        ///   "longitude": -122.4194
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="401">
-        /// Returned when the user is not authenticated or lacks Admin role authorization.
-        /// ```json
-        /// {
-        ///   "message": "Unauthorized"
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing or if branch creation returns null.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while creating the branch.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpPost]
         [Route("~/Branchs/CreateBranch")]
         [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PostBranch",
+            Summary = "Initialize a new physical branch location",
+            Description = "### 🏗️ Infrastructure Provisioning\n\n" +
+                        "Registers a new corporate branch into the HRSystem. This operation defines the geographic 'Safe Zone' where employees are permitted to record attendance.\n\n" +
+                        "#### **⚙️ Provisioning Logic:**\n" +
+                        "| Stage | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Validation** | Model State Check | Ensures `Latitude`/`Longitude` fall within global GPS bounds and name is unique. |\n" +
+                        "| **2. Persistence** | DB Insertion | Commits the spatial configuration to the `Branches` table. |\n" +
+                        "| **3. Response** | Resource Mapping | Returns a `201 Created` status with the newly assigned Database ID. |\n\n" +
+                        "#### **⚠️ Geo-fencing Requirements:**\n" +
+                        "* **Radius Precision**: The `Radius` must be sufficient to account for GPS drift (recommended: 50m - 200m).\n" +
+                        "* **Authorization**: Strictly limited to **Admin** role for organizational infrastructure management.",
+            Tags = new[] { "2. Personnel & Organization" } // تم الربط بالتاج الصحيح بناءً على DocumentFilter
+        )]
+        [SwaggerRequestExample(typeof(AddBranchDTO), typeof(CreateBranchRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status201Created, typeof(CreateBranchSuccessExample))]
+        [ProducesResponseType(typeof(BranchDTO), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> CreateBranch([FromBody] AddBranchDTO branchDto)
         {
             try
@@ -252,62 +190,36 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Update Branch
 
-        /// <summary>
-        /// Updates an existing branch in the system.
-        /// </summary>
-        /// <param name="branchDto">The data transfer object containing the updated branch details.</param>
-        /// <returns>
-        /// Returns a success message and the updated branch if successful, or an error message if the branch is not found or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint updates a branch based on the provided details. The request body must contain a valid branch ID and updated fields.
-        /// 
-        /// Example Request:
-        /// ```json
-        /// {
-        ///   "id": 1,
-        ///   "name": "Updated Main Branch",
-        ///   "latitude": 40.7128,
-        ///   "longitude": -74.0060
-        /// }
-        /// ```
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a success message and the updated branch details when the request is successful.
-        /// ```json
-        /// {
-        ///   "message": "Successfully updated branch",
-        ///   "updatedBranch": {
-        ///     "id": 1,
-        ///     "name": "Updated Main Branch",
-        ///     "latitude": 40.7128,
-        ///     "longitude": -74.0060
-        ///   }
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the branch with the specified ID is not found.
-        /// ```json
-        /// {
-        ///   "message": "Branch with ID 1 not found."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while updating the branch.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpPut]
         [Route("~/Branchs/UpdateBranch")]
+        [Authorize(Roles = Roles.Admin)]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "PutBranch",
+            Summary = "Update existing branch configuration",
+            Description = "### 🔄 Spatial Data Synchronization\n\n" +
+                        "Modifies an existing branch's administrative name or geographic Geo-fencing parameters. This endpoint is critical for adjusting operational boundaries as office locations evolve.\n\n" +
+                        "#### **⚙️ Update Logic (Delta Mapping):**\n" +
+                        "| Field Status | Service Action |\n" +
+                        "| :--- | :--- |\n" +
+                        "| **Provided Value** | Overwrites the existing value in the database. |\n" +
+                        "| **Null / Empty** | Ignored; the original database value is preserved. |\n\n" +
+                        "#### **⚠️ Operational Guards:**\n" +
+                        "* **Existence Check**: Returns a 404 if the provided `Id` does not match any active record.\n" +
+                        "* **ID Validation**: Strictly requires a positive integer `Id` > 0.\n" +
+                        "* **Consistency**: Updating spatial coordinates (`Latitude`/`Longitude`) will immediately affect all employees assigned to this branch for attendance validation.",
+            Tags = new[] { "2. Personnel & Organization" } 
+        )]
+        [SwaggerRequestExample(typeof(BranchDTO), typeof(UpdateBranchRequestExample))]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(UpdateBranchSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(UpdateBranchNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(UpdateBranchServerErrorExample))]
+        [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> UpdateBranch([FromBody] BranchDTO branchDto)
         {
             try
@@ -336,44 +248,34 @@ namespace HRSystem.Controllers
 
         #endregion
 
-
         #region Delete Branch
 
-        /// <summary>
-        /// Deletes a branch from the system by its ID.
-        /// </summary>
-        /// <param name="id">The unique identifier of the branch to delete.</param>
-        /// <returns>
-        /// Returns a success message if the branch is deleted, or an error message if the branch is not found or the operation fails.
-        /// </returns>
-        /// <remarks>
-        /// This endpoint deletes a branch based on the provided ID.
-        /// </remarks>
-        /// <response code="200">
-        /// Returns a success message when the branch is deleted successfully.
-        /// ```json
-        /// "Successfully deleted branch"
-        /// ```
-        /// </response>
-        /// <response code="404">
-        /// Returned when the branch with the specified ID is not found.
-        /// ```json
-        /// {
-        ///   "message": "Branch with ID 1 not found."
-        /// }
-        /// ```
-        /// </response>
-        /// <response code="500">
-        /// Returned when an unexpected server error occurs during processing.
-        /// ```json
-        /// {
-        ///   "message": "An error occurred while deleting the branch.",
-        ///   "error": "Exception details here"
-        /// }
-        /// ```
-        /// </response>
         [HttpDelete]
         [Route("~/Branchs/DeleteBranch/{id}")]
+        [Authorize(Roles = Roles.Admin)]
+        [Produces("application/json")]
+        [SwaggerOperation(
+            OperationId = "TerminateBranch",
+            Summary = "Permanently remove a branch location",
+            Description = "### ⚠️ Infrastructure Decommissioning\n\n" +
+                        "Permanently deletes a physical branch from the organizational structure. This action is irreversible and should be performed with caution.\n\n" +
+                        "#### **⚙️ Operational Workflow:**\n" +
+                        "| Stage | Action | Purpose |\n" +
+                        "| :--- | :--- | :--- |\n" +
+                        "| **1. Validation** | Positive ID Check | Ensures the ID is greater than zero before hitting the database. |\n" +
+                        "| **2. Existence Check** | Soft Inquiry | Verifies the record exists in the `Branches` table. |\n" +
+                        "| **3. Execution** | Hard Delete | Removes the record and commits the change via Unit of Work. |\n\n" +
+                        "#### **🚨 Critical Impact:**\n" +
+                        "* **Data Integrity**: Deleting a branch that still has assigned employees may cause foreign key constraint violations if not handled by the database schema.\n" +
+                        "* **Authorization**: Restricted to **Admin** role only.",
+            Tags = new[] { "2. Personnel & Organization" }
+        )]
+        [SwaggerResponseExample(StatusCodes.Status200OK, typeof(DeleteBranchSuccessExample))]
+        [SwaggerResponseExample(StatusCodes.Status404NotFound, typeof(DeleteBranchNotFoundErrorExample))]
+        [SwaggerResponseExample(StatusCodes.Status500InternalServerError, typeof(DeleteBranchServerErrorExample))]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(object), StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> DeleteBranch(int id)
         {
             try

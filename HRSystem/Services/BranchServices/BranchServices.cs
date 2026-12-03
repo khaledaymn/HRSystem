@@ -50,7 +50,6 @@ namespace HRSystem.Services.BranchServices
 
         #endregion
 
-
         #region Get Branch By Id
 
         public async Task<BranchDTO> GetBranchByIdAsync(int id)
@@ -91,7 +90,6 @@ namespace HRSystem.Services.BranchServices
         }
 
         #endregion
-
 
         #region Create Branch
 
@@ -142,7 +140,6 @@ namespace HRSystem.Services.BranchServices
         }
 
         #endregion
-
 
         #region Update Branch
 
@@ -212,7 +209,6 @@ namespace HRSystem.Services.BranchServices
         }
 
         #endregion
-
 
         #region Delete Branch
 
