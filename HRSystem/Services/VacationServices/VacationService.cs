@@ -35,25 +35,54 @@ namespace HRSystem.Services.VacationServices
 
                 if (remainingLeaveHours >= shiftHours)
                 {
-                    var vacation = new EmployeeVacation
+                    var existingVacation = _unitOfWork.Repository<EmployeeVacation>()
+                        .Filter(v => v.UserId == employeeId && v.Date == date)
+                        .FirstOrDefault();
+
+                    if (existingVacation != null)
                     {
-                        UserId = employeeId,
-                        Date = date,
-                        Hours = shiftHours,
-                    };
-                    await _unitOfWork.Repository<EmployeeVacation>().ADD(vacation);
-                    _logger.LogInformation("Added {Hours} vacation hours for EmployeeId: {EmployeeId} on {Date}", shiftHours, employeeId, date);
+                        existingVacation.Hours += shiftHours;
+                        _unitOfWork.Repository<EmployeeVacation>().Update(existingVacation);
+                        _logger.LogInformation("Updated vacation hours by adding {Hours} for EmployeeId: {EmployeeId} on {Date}. New total: {TotalHours}",
+                            shiftHours, employeeId, date, existingVacation.Hours);
+                    }
+                    else
+                    {
+                        var vacation = new EmployeeVacation
+                        {
+                            UserId = employeeId,
+                            Date = date,
+                            Hours = shiftHours,
+                        };
+                        await _unitOfWork.Repository<EmployeeVacation>().ADD(vacation);
+                        _logger.LogInformation("Added {Hours} vacation hours for EmployeeId: {EmployeeId} on {Date}", shiftHours, employeeId, date);
+                    }
+
                 }
                 else
                 {
-                    var absence = new EmployeeAbsent
+                    var existingAbsence = _unitOfWork.Repository<EmployeeAbsent>()
+                    .Filter(a => a.EmployeeId == employeeId && a.AbsentDate == date)
+                    .FirstOrDefault();
+
+                    if (existingAbsence != null)
                     {
-                        EmployeeId = employeeId,
-                        AbsentDate = date,
-                        Hours = shiftHours
-                    };
-                    await _unitOfWork.Repository<EmployeeAbsent>().ADD(absence);
-                    _logger.LogInformation("Added {Hours} absence hours for EmployeeId: {EmployeeId} on {Date}", shiftHours, employeeId, date);
+                        existingAbsence.Hours += shiftHours;
+                        _unitOfWork.Repository<EmployeeAbsent>().Update(existingAbsence);
+                        _logger.LogInformation("Updated absence hours by adding {Hours} for EmployeeId: {EmployeeId} on {Date}. New total: {TotalHours}",
+                            shiftHours, employeeId, date, existingAbsence.Hours);
+                    }
+                    else
+                    {
+                        var absence = new EmployeeAbsent
+                        {
+                            EmployeeId = employeeId,
+                            AbsentDate = date,
+                            Hours = shiftHours
+                        };
+                        await _unitOfWork.Repository<EmployeeAbsent>().ADD(absence);
+                        _logger.LogInformation("Added {Hours} absence hours for EmployeeId: {EmployeeId} on {Date}", shiftHours, employeeId, date);
+                    }
                 }
                 await _unitOfWork.Save();
             }

@@ -172,7 +172,7 @@ namespace HRSystem.Services.AttendanceServices
                 ValidateEmployeeLocation(employee, model.Latitude, model.Longitude, model.EmployeeId, "AddAttendance");
 
                 // Record the attendance
-                var success = await RecordAttendanceOrLeave(model.TimeOfAttend, model.Latitude, model.Longitude, model.EmployeeId, "Attendance", "AddAttendance");
+                var success = await RecordAttendanceOrLeave(model.TimeOfAttend, model.Latitude, model.Longitude, model.EmployeeId, "Attendance", "AddAttendance", matchingShift.Id);
                 if (!success)
                     return false;
 
@@ -314,7 +314,7 @@ namespace HRSystem.Services.AttendanceServices
                 }
 
                 // Record the leave
-                var success = await RecordAttendanceOrLeave(model.TimeOfLeave, model.Latitude, model.Longitude, model.EmployeeId, "Leave", "AddLeave");
+                var success = await RecordAttendanceOrLeave(model.TimeOfLeave, model.Latitude, model.Longitude, model.EmployeeId, "Leave", "AddLeave", matchingShift.Id);
                 if (!success)
                     return false;
 
@@ -560,7 +560,7 @@ namespace HRSystem.Services.AttendanceServices
         #endregion
 
         #region Record Attendance Or Leave
-        private async Task<bool> RecordAttendanceOrLeave(DateTime eventTime, double latitude, double longitude, string employeeId, string type, string eventName)
+        private async Task<bool> RecordAttendanceOrLeave(DateTime eventTime, double latitude, double longitude, string employeeId, string type, string eventName, int shiftId)
         {
             var record = new AttendanceAndLeave
             {
@@ -568,7 +568,8 @@ namespace HRSystem.Services.AttendanceServices
                 Latitude = latitude,
                 Longitude = longitude,
                 EmployeeId = employeeId,
-                Type = type
+                Type = type,
+                ShiftId = shiftId
             };
 
             await _unitOfWork.Repository<AttendanceAndLeave>().ADD(record);
@@ -663,10 +664,11 @@ namespace HRSystem.Services.AttendanceServices
             }
 
             var employeeShift = employee.FirstOrDefault();
-
+            DateTime time = new DateTime(model.LeaveDate.Year, model.LeaveDate.Month, model.LeaveDate.Day,
+                employeeShift.Shift.EndTime.Hour, employeeShift.Shift.EndTime.Minute,0);
             var leave = new AttendanceAndLeave
             {
-                Time = employeeShift.Shift.EndTime,
+                Time = time,
                 Latitude = employeeShift.Employee.Branch.Latitude,
                 Longitude = employeeShift.Employee.Branch.Longitude,
                 EmployeeId = model.EmployeeId,

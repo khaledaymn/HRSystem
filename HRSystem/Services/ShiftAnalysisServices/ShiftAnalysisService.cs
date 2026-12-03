@@ -15,16 +15,13 @@ namespace HRSystem.Services.ShiftAnalysisServices
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<ShiftAnalysisService> _logger;
-        private readonly ApplicationDbContext _context;
 
         public ShiftAnalysisService(
             IUnitOfWork unitOfWork,
-            ILogger<ShiftAnalysisService> logger,
-            ApplicationDbContext context)
+            ILogger<ShiftAnalysisService> logger)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
-            _context = context;
         }
 
 
@@ -172,8 +169,8 @@ namespace HRSystem.Services.ShiftAnalysisServices
             if (!employeeShifts.Any())
                 return null;
 
-            var shiftRepository = _unitOfWork.Repository<Shift>();
-            var allShifts = await shiftRepository.GetAll();
+            //var shiftRepository = _unitOfWork.Repository<Shift>();
+            //var allShifts = await shiftRepository.GetAll();
 
             //foreach (var es in employeeShifts)
             //{
@@ -183,7 +180,7 @@ namespace HRSystem.Services.ShiftAnalysisServices
                 .Where(es => es.Shift != null) // Ensure Shift is not null
                 .Select(es => new
                 {
-                    Shift = es.Shift,
+                    es.Shift,
                     AdjustedEndTime = es.Shift.StartTime > es.Shift.EndTime
                         ? new DateTime(
                             currentShiftStartTime.Year,
@@ -195,12 +192,12 @@ namespace HRSystem.Services.ShiftAnalysisServices
                         : es.Shift.EndTime
                 });
 
-            var previousShift = shifts.Where(x => x.AdjustedEndTime < currentShiftStartTime)
+            var previousShift = shifts.Where(x => x.Shift.StartTime.TimeOfDay < currentShiftStartTime.TimeOfDay)
                 .OrderByDescending(x => x.AdjustedEndTime)
                 .Select(x => x.Shift).FirstOrDefault();
 
             if (previousShift == null)
-                previousShift = shifts.Where(x => x.AdjustedEndTime > currentShiftStartTime)
+                previousShift = shifts.Where(x => x.Shift.StartTime.TimeOfDay > currentShiftStartTime.TimeOfDay)
                 .OrderByDescending(x => x.AdjustedEndTime)
                 .Select(x => x.Shift).FirstOrDefault();
 

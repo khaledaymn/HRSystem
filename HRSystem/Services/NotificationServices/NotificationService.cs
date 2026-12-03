@@ -3,6 +3,7 @@ using HRSystem.Models;
 using HRSystem.Services.NotificationServices;
 using HRSystem.UnitOfWork;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace HRSystem.Services.NotificationServices
@@ -81,13 +82,14 @@ namespace HRSystem.Services.NotificationServices
 
         #region Get Notification
 
-        public async Task<List<NotificationDTO>> GetNotifications()
+        public async Task<IEnumerable<NotificationDTO>> GetNotifications()
         {
             try
             {
                 var notificationRepository = _unitOfWork.Repository<Notification>();
                 var notifications = await notificationRepository.GetAll();
-                var notificationDTOs = notifications.Select(n => new NotificationDTO
+                List<NotificationDTO> notificationDTOs = new List<NotificationDTO>();
+                notificationDTOs = notifications.Select(n => new NotificationDTO
                 {
                     Id = n.Id,
                     Title = n.Title,
@@ -99,7 +101,7 @@ namespace HRSystem.Services.NotificationServices
                     EmployeeId = n.EmployeeId,
                     ShiftId = n.ShiftId
                 }).ToList();
-                return notificationDTOs;
+                return notificationDTOs.Distinct(new AddNotificationDTOComparer()).ToList();
             }
             catch (Exception ex)
             {

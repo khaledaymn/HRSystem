@@ -4,5 +4,6 @@
     {
         public string EmployeeId { get; set; }
         public int ShiftId { get; set; }
+        public DateTime LeaveDate { get; set; }
     }
 }
